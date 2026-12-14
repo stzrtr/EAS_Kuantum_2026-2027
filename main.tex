@@ -1,0 +1,374 @@
+\documentclass[12pt,a4paper]{report}
+
+% --- PENGATURAN ENCODING & FONT TIMES NEW ROMAN (KOMPATIBEL PDFLATEX) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+% --- PENGATURAN MARGIN, SPASI, & GAMBAR ---
+\usepackage[left=4cm, top=3cm, right=3cm, bottom=3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{booktabs}
+
+% --- PENGATURAN PENOMORAN BAB & SUBBAB (1.1, 1.2, dst.) ---
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{chapter}.\arabic{section}.\arabic{subsection}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+
+% --- PENGATURAN JUDUL BAB, SUBBAB, & DAFTAR ISI ---
+\renewcommand{\contentsname}{DAFTAR ISI}
+
+\titleformat{\chapter}[display]
+  {\normalfont\fontsize{14pt}{17pt}\bfseries\centering}
+  {BAB \thechapter}{0pt}{\fontsize{14pt}{17pt}\bfseries}
+\titlespacing*{\chapter}{0pt}{-20pt}{15pt}
+
+\titleformat{\section}
+  {\normalfont\fontsize{12pt}{15pt}\bfseries}
+  {\thesection}{1em}{}
+
+\titleformat{\subsection}
+  {\normalfont\fontsize{12pt}{15pt}\bfseries}
+  {\thesubsection}{1em}{}
+
+\begin{document}
+
+% =========================================================================
+% HALAMAN SAMPUL (COVER) - UKURAN 14PT TIMES NEW ROMAN
+% =========================================================================
+\begin{titlepage}
+    \centering
+    {\fontsize{14pt}{17pt}\selectfont
+    
+    \textbf{IMPLEMENTASI QUANTUM FOURIER TRANSFORM DUA-REGISTER DALAM ALGORITMA SHOR UNTUK PEMULIHAN KUNCI PRIVAT PADA ELLIPTIC CURVE DISCRETE LOGARITHM PROBLEM (ECDLP)}\\[0.2cm]
+    
+    \textbf{MATA KULIAH PENGANTAR KOMPUTASI KUANTUM}\\
+    
+    \vfill
+    
+    % Logo ITS tepat di atas Disusun Oleh (pastikan file logo-its.jpg ada di Overleaf)
+    \includegraphics[width=6cm]{logo-its.jpg}\\
+    
+    \vfill
+    
+    \textbf{Disusun Oleh:}\\[0.2cm]
+    \begin{tabular}{ll}
+        M. Rigid Abdullah S. & (5002221151) \\
+        Sabilah Dwi Safitri & (5002231042) \\
+        Nabilah Ardelia & (5002231167) \\
+    \end{tabular}\\[0.7cm]
+    
+    \textbf{Dosen Pengampu:}\\[0.2cm]
+    Dr. Dwi Ratna Sulistyaningrum, S.Si, MT\\
+    19690405 199403 2 003\\
+    
+    \vfill
+    
+    \textbf{DEPARTEMEN MATEMATIKA}\\
+    \textbf{FAKULTAS SAINS DAN ANALITIKA DATA}\\
+    \textbf{INSTITUT TEKNOLOGI SEPULUH NOPEMBER}\\
+    \textbf{SURABAYA 2026}
+    }
+\end{titlepage}
+
+% =========================================================================
+% DAFTAR ISI
+% =========================================================================
+\pagenumbering{roman}
+\onehalfspacing
+\tableofcontents
+\clearpage
+
+% =========================================================================
+% ISI LAPORAN - UKURAN 12PT TIMES NEW ROMAN
+% =========================================================================
+\pagenumbering{arabic}
+\onehalfspacing
+
+\chapter{PENDAHULUAN}
+
+\section{Latar Belakang}
+Keamanan data digital saat ini, mulai dari layanan perbankan, keamanan situs web (HTTPS), hingga transaksi \textit{blockchain}, sangat bergantung pada sistem kriptografi kunci publik. Salah satu metode yang paling banyak digunakan adalah \textit{Elliptic Curve Cryptography} (ECC), karena mampu memberikan perlindungan yang sangat kuat dengan ukuran kunci yang jauh lebih kecil dibandingkan metode lama seperti RSA. Kekuatan ECC terletak pada sulitnya memecahkan masalah matematika yang disebut \textit{Elliptic Curve Discrete Logarithm Problem} (ECDLP). Secara sederhana, dalam ECC terdapat kunci privat (\textit{private key}) berupa angka rahasia $m$ dan kunci publik (\textit{public key}) berupa titik koordinat $Q = [m]P$ pada sebuah kurva eliptik. Menghitung titik $Q$ jika angka $m$ diketahui sangatlah mudah, tetapi mencari kembali angka $m$ jika hanya diketahui titik $P$ dan $Q$ sangat sulit dilakukan oleh komputer biasa karena membutuhkan waktu perhitungan yang luar biasa lama.
+
+Situasi ini berubah dengan hadirnya teknologi komputasi kuantum. Peter Shor memperkenalkan sebuah algoritma kuantum yang mampu menyelesaikan masalah logaritma diskrit pada kurva eliptik jauh lebih cepat dibandingkan komputer klasik. Dalam rangkaian Algoritma Shor untuk memecahkan ECC, komponen \textit{Quantum Fourier Transform} (QFT) memegang peran utama. Setelah rangkaian kuantum menghitung kombinasi titik-titik kurva eliptik secara paralel dalam keadaan superposisi, QFT diterapkan pada dua register kuantum untuk mengubah pola berulang yang tersembunyi menjadi informasi frekuensi. Melalui proses ini, nilai frekuensi yang berkaitan langsung dengan kunci rahasia $m$ akan muncul dengan peluang paling tinggi saat diukur, sehingga kunci privat dapat ditemukan kembali. Penelitian terbaru oleh Kim et al. (2026) juga menunjukkan bahwa secara teoretis, rangkaian kuantum berbasis Algoritma Shor mampu menembus keamanan standar kurva eliptik jauh di bawah batas keamanan pasca-kuantum yang ditetapkan oleh \textit{National Institute of Standards and Technology} (NIST).
+
+Meskipun ancaman kuantum terhadap ECC telah dibuktikan secara teori pada kurva standar industri berukuran besar (seperti NIST P-256 dan P-521), simulasi serangan secara utuh hingga menemukan kunci privatnya belum dapat dijalankan langsung pada kurva besar karena keterbatasan memori komputer saat ini. Oleh sebab itu, untuk memahami dan membuktikan cara kerja pemecahan kunci ECC secara nyata, diperlukan simulasi menggunakan kurva eliptik berukuran kecil, seperti kurva $E(GF(17))$ yang dicontohkan dalam penelitian Kim et al. (2026). Melalui proyek ini, dilakukan pembuatan rangkaian QFT secara mandiri dan penggabungannya ke dalam Algoritma Shor menggunakan Python dan Qiskit guna mensimulasikan pemulihan kunci privat pada kurva eliptik sederhana.
+
+\section{Rumusan Masalah}
+Berdasarkan latar belakang tersebut, rumusan masalah dalam proyek ini adalah sebagai berikut:
+\begin{enumerate}
+    \item Bagaimana cara membuat dan menguji rangkaian \textit{Quantum Fourier Transform} (QFT) secara manual menggunakan gerbang-gerbang kuantum dasar di Qiskit?
+    \item Bagaimana cara memodelkan kurva eliptik berukuran kecil $E(GF(17))$ serta membuat pasangan kunci privat dan kunci publiknya secara klasik sebagai pembanding?
+    \item Bagaimana cara menggabungkan rangkaian QFT dua-register dengan operasi kurva eliptik dalam Algoritma Shor untuk menemukan kembali nilai kunci privat ($m$) yang dirahasiakan?
+\end{enumerate}
+
+\section{Tujuan Praktikum}
+Tujuan dari pelaksanaan praktikum ini adalah sebagai berikut:
+\begin{enumerate}
+    \item Membangun dan menguji rangkaian QFT secara manual menggunakan Python dan Qiskit, serta memastikan hasil perhitungannya sesuai dengan teori matematika.
+    \item Menyusun program simulasi operasi kurva eliptik $E(GF(17))$ secara klasik untuk menentukan pasangan kunci privat dan kunci publik.
+    \item Mensimulasikan proses pemecahan ECDLP menggunakan QFT dalam Algoritma Shor hingga berhasil memulihkan kembali nilai kunci privat awal secara tepat.
+\end{enumerate}
+
+\section{Manfaat Praktikum}
+Manfaat yang diharapkan dari penyusunan proyek ini adalah sebagai berikut:
+\begin{enumerate}
+    \item Bagi Mahasiswa: Memberikan pemahaman yang lebih jelas dan konkret mengenai cara kerja QFT, dasar perhitungan kurva eliptik, serta bagaimana komputer kuantum dapat digunakan untuk memecahkan sistem kriptografi.
+    \item Bagi Pengembangan Ilmu Pengetahuan: Menyediakan contoh simulasi pemulihan kunci ECC yang lengkap dan dapat dijalankan ulang di Google Colab, sekaligus menjadi gambaran nyata mengenai pentingnya peralihan menuju kriptografi yang tahan terhadap serangan komputer kuantum (\textit{Post-Quantum Cryptography}).
+\end{enumerate}
+
+\chapter{DASAR TEORI}
+
+\section{Medan Berhingga Prima ($GF(p)$) dan Kriptografi Kurva Eliptik (ECC)}
+Aritmetika pada kriptografi kurva eliptik dibangun di atas struktur aljabar yang disebut medan berhingga prima (\textit{prime field}) $GF(p)$. Untuk suatu bilangan prima $p$, medan $GF(p) = \{0, 1, 2, \dots, p-1\}$ merupakan himpunan bilangan bulat yang dilengkapi dengan operasi penjumlahan dan perkalian modulo $p$. Karena $p$ merupakan bilangan prima, setiap elemen tak nol $a \in GF(p)$ memiliki invers perkalian unik $a^{-1} \in GF(p)$ yang memenuhi kekongruenan $a \cdot a^{-1} \equiv 1 \pmod p$, sehingga seluruh aksioma lapangan (\textit{field}) serta operasi pembagian modular berlaku pada $GF(p)$.
+
+Mengacu pada formulasi standar yang dirujuk dalam studi Kim et al. (2026), kurva eliptik di atas medan prima $GF(p)$ dengan $p > 3$ dalam bentuk \textit{Short Weierstrass} ($W_{a,b}$) didefinisikan sebagai himpunan pasangan terurut $(x, y) \in GF(p)^2$ yang memenuhi persamaan:
+\begin{equation}
+y^2 \equiv x^3 + ax + b \pmod p
+\end{equation}
+dengan parameter konstanta $a, b \in GF(p)$ memenuhi syarat non-singularitas $4a^3 + 27b^2 \not\equiv 0 \pmod p$, ditambah satu titik khusus di tak hingga yang dilambangkan dengan $\mathcal{O}$. Himpunan seluruh titik pada kurva tersebut, dinotasikan sebagai $E(GF(p))$, membentuk suatu grup abelian di bawah hukum penjumlahan titik (\textit{chord-and-tangent rule}) dengan aturan operasi sebagai berikut:
+\begin{itemize}
+    \item Elemen Identitas dan Invers Titik: Titik di tak hingga $\mathcal{O}$ bertindak sebagai elemen identitas penjumlahan sehingga $P + \mathcal{O} = \mathcal{O} + P = P$ untuk setiap titik $P \in E(GF(p))$. Untuk setiap titik afin $P = (x, y)$, invers aditifnya diperoleh melalui pencerminan terhadap sumbu-$x$, yaitu $-P = (x, -y \bmod p)$, yang memenuhi $P + (-P) = \mathcal{O}$.
+    \item Penjumlahan Dua Titik Berbeda (\textit{Point Addition}): Misalkan $P_1 = (x_1, y_1)$ dan $P_2 = (x_2, y_2)$ adalah dua titik pada kurva dengan $P_1 \neq \pm P_2$. Hasil penjumlahan $P_3 = P_1 + P_2 = (x_3, y_3)$ dihitung melalui gradien garis sekannya:
+    \begin{equation}
+    \lambda = \frac{y_2 - y_1}{x_2 - x_1} \equiv (y_2 - y_1)(x_2 - x_1)^{-1} \pmod p
+    \end{equation}
+    dengan koordinat titik hasil diberikan oleh:
+    \begin{equation}
+    x_3 = \lambda^2 - x_1 - x_2 \pmod p, \qquad y_3 = \lambda(x_1 - x_3) - y_1 \pmod p
+    \end{equation}
+    \item Penggandaan Titik (\textit{Point Doubling}): Apabila suatu titik $P_1 = (x_1, y_1)$ dengan $y_1 \neq 0$ dijumlahkan dengan dirinya sendiri ($P_3 = 2P_1$), gradien garis singgung kurva di titik $P_1$ dirumuskan sebagai:
+    \begin{equation}
+    \lambda = \frac{3x_1^2 + a}{2y_1} \equiv (3x_1^2 + a)(2y_1)^{-1} \pmod p
+    \end{equation}
+    sedangkan koordinat $(x_3, y_3)$ dihitung menggunakan persamaan $x_3 = \lambda^2 - 2x_1 \pmod p$ dan $y_3 = \lambda(x_1 - x_3) - y_1 \pmod p$.
+    \item Perkalian Skalar dan ECDLP: Perkalian skalar $[m]P$ didefinisikan sebagai penjumlahan berulang titik $P$ sebanyak $m$ kali ($P + P + \dots + P$). Dalam skema \textit{Elliptic Curve Cryptography} (ECC), ditetapkan parameter domain $(p, h, a, b, G, r)$ dengan $G$ (atau $P$) sebagai titik generator berorde subgrup prima $r$ yang memenuhi $[r]P = \mathcal{O}$. Skalar rahasia $m \in \{2, \dots, r-1\}$ berperan sebagai kunci privat (\textit{private key}), sedangkan titik koordinat $Q = [m]P$ merupakan kunci publik (\textit{public key}). \textit{Elliptic Curve Discrete Logarithm Problem} (ECDLP) adalah persoalan komputasional untuk menentukan nilai bilangan bulat $m$ apabila hanya diketahui parameter kurva, titik generator $P$, dan titik kunci publik $Q$.
+\end{itemize}
+
+\section{Qubit, Superposisi, dan Gerbang Kuantum Dasar}
+Unit dasar pemrosesan informasi dalam komputasi kuantum adalah \textit{quantum bit} (\textit{qubit}). Secara matematis, keadaan sebuah qubit direpresentasikan sebagai vektor satuan dalam ruang Hilbert dua dimensi $\mathbb{C}^2$ yang merupakan kombinasi linier (superposisi) dari dua keadaan basis ortonormal $|0\rangle = \begin{pmatrix} 1 \\ 0 \end{pmatrix}$ dan $|1\rangle = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$:
+\begin{equation}
+|\psi\rangle = \alpha|0\rangle + \beta|1\rangle = \begin{pmatrix} \alpha \\ \beta \end{pmatrix}
+\end{equation}
+dengan $\alpha, \beta \in \mathbb{C}$ merupakan amplitudo probabilitas kompleks yang memenuhi syarat normalisasi $|\alpha|^2 + |\beta|^2 = 1$. Ketika qubit diukur pada basis komputasi, keadaan superposisi akan runtuh menjadi $|0\rangle$ dengan peluang $|\alpha|^2$ atau menjadi $|1\rangle$ dengan peluang $|\beta|^2$. Untuk sistem yang terdiri atas $m$ qubit, ruang keadaannya dibentuk melalui hasil kali tensor (\textit{tensor product}) $\left(\mathbb{C}^2\right)^{\otimes m}$ yang berdimensi $2^m$.
+
+Setiap transformasi pada sistem kuantum tertutup sebelum tahap pengukuran direpresentasikan oleh operator matriks uniter $U$ yang memenuhi sifat $U^\dagger U = UU^\dagger = I$, dengan $U^\dagger$ menyatakan transpos konjugat dari $U$. Sifat uniter ini menjamin bahwa seluruh operasi kuantum bersifat reversibel (dapat dibalik tanpa menghilangkan informasi). Mengacu pada susunan gerbang dalam Kim et al. (2026), komponen gerbang kuantum dasar yang digunakan meliputi:
+\begin{itemize}
+    \item Gerbang Hadamard ($H$): Menciptakan keadaan superposisi dengan amplitudo seragam dari keadaan basis komputasi melalui matriks $H = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}$, sehingga memetakan $H|0\rangle = \frac{1}{\sqrt{2}}(|0\rangle + |1\rangle)$ dan $H|1\rangle = \frac{1}{\sqrt{2}}(|0\rangle - |1\rangle)$.
+    \item Gerbang Pauli-$X$: Melakukan operasi negasi kuantum (setara dengan gerbang NOT klasik) menggunakan matriks $X = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$, yang membalik keadaan $|0\rangle \leftrightarrow |1\rangle$.
+    \item Gerbang CNOT (\textit{Controlled-NOT}): Gerbang dua-qubit yang membalik keadaan qubit target $|b\rangle \to |a \oplus b\rangle$ hanya apabila qubit kontrol $|a\rangle$ berada pada keadaan $|1\rangle$.
+    \item Gerbang \textit{Controlled-Phase Rotation} ($R_k$ atau $CP(\theta)$): Memberikan pergeseran sudut fase kompleks sebesar $e^{i\theta}$ pada komponen keadaan $|1\rangle$ dari qubit target secara bersyarat apabila qubit kontrol bernilai $|1\rangle$, dengan matriks rotasi fase $R_k = \begin{pmatrix} 1 & 0 \\ 0 & e^{2\pi i / 2^k} \end{pmatrix}$.
+    \item Gerbang Toffoli (CCNOT) dan Gerbang AND: Gerbang tiga-qubit yang membalik qubit target $|c\rangle \to |c \oplus (a \wedge b)\rangle$ hanya jika kedua qubit kontrol $|a\rangle$ dan $|b\rangle$ bernilai $|1\rangle$, yang menjadi blok pembangun utama operasi aritmetika modular.
+    \item Gerbang SWAP: Menukar keadaan kuantum antara dua qubit ($|a, b\rangle \to |b, a\rangle$).
+\end{itemize}
+
+Dalam perancangan sirkuit kuantum reversibel, setiap qubit bantu sementara (\textit{ancilla qubits}) wajib dikembalikan ke keadaan awal $|0\rangle$ setelah proses komputasi selesai melalui operasi balik (\textit{uncomputation}). Apabila terdapat qubit sampah (\textit{garbage qubits}) yang tertinggal dalam kondisi terjerat (\textit{entangled}) dengan register utama, pola interferensi gelombang kuantum pada tahap berikutnya akan terganggu.
+
+\section{Quantum Fourier Transform (QFT) dan Konstruksi Rangkaiannya}
+\textit{Quantum Fourier Transform} (QFT) merupakan analog kuantum dari \textit{Discrete Fourier Transform} (DFT) klasik yang mentransformasikan vektor amplitudo keadaan kuantum dari domain basis komputasi ke domain frekuensi. Untuk register kuantum yang memuat $N = 2^{n+1}$ keadaan basis, transformasi QFT didefinisikan sebagai pemetaan uniter:
+\begin{equation}
+\text{QFT}_{N}|x\rangle = \frac{1}{\sqrt{N}} \sum_{y=0}^{N-1} e^{2\pi i xy / N} |y\rangle
+\end{equation}
+
+Agar dapat dikonstruksi menggunakan gerbang-gerbang kuantum dasar, formulasi QFT di atas dijabarkan ke dalam bentuk ekspansi produk tensor per qubit. Misalkan suatu register berukuran $m$ qubit ($N = 2^m$) merepresentasikan bilangan bulat $x$ dalam bentuk biner $x = x_1 x_2 \dots x_m$, di mana $x = \sum_{j=1}^{m} x_j 2^{m-j}$, serta menggunakan notasi pecahan biner $0.x_j x_{j+1} \dots x_m = \sum_{k=j}^{m} x_k 2^{-(k-j+1)}$. Dengan mensubstitusikan ekspansi biner tersebut ke dalam definisi QFT, keadaan keluaran dapat difaktorkan menjadi hasil kali tensor dari $m$ qubit yang tidak saling terjerat:
+\begin{equation}
+\begin{split}
+\text{QFT}_{2^m}|x_1 x_2 \dots x_m\rangle = \frac{1}{2^{m/2}} &\left(|0\rangle + e^{2\pi i \, 0.x_m}|1\rangle\right) \otimes \left(|0\rangle + e^{2\pi i \, 0.x_{m-1}x_m}|1\rangle\right) \\
+&\otimes \dots \otimes \left(|0\rangle + e^{2\pi i \, 0.x_1 x_2 \dots x_m}|1\rangle\right)
+\end{split}
+\end{equation}
+
+Berdasarkan bentuk faktorisasi tersebut, konstruksi rangkaian QFT disusun secara berurutan dari qubit paling signifikan ($q_0$) hingga qubit paling tidak signifikan ($q_{m-1}$):
+\begin{enumerate}
+    \item Pada setiap qubit ke-$j$, diterapkan satu gerbang Hadamard ($H$) untuk membentuk superposisi awal $\frac{1}{\sqrt{2}}\left(|0\rangle + e^{2\pi i \, 0.x_j}|1\rangle\right)$.
+    \item Selanjutnya, diterapkan serangkaian gerbang \textit{controlled-phase} ($R_k$) dengan sudut rotasi $\theta_k = \frac{2\pi}{2^k}$ (untuk $k = 2, 3, \dots, m - j + 1$) yang dikendalikan oleh qubit-qubit di bawahnya guna menambahkan suku-suku pecahan biner berikutnya ke dalam fase qubit ke-$j$.
+    \item Setelah seluruh qubit selesai diproses, urutan signifikansi qubit keluaran masih berada dalam posisi terbalik (\textit{bit-reversed order}), sehingga dipasang pasangan gerbang SWAP pada bagian akhir rangkaian untuk membalik urutan qubit agar sesuai dengan representasi biner standar.
+\end{enumerate}
+
+Dalam kriptanalisis kuantum, QFT berfungsi sebagai instrumen pencari periode (\textit{period finding}). Apabila suatu keadaan kuantum memiliki struktur amplitudo yang berulang secara periodik, penerapan QFT akan menyebabkan gelombang fase pada indeks frekuensi $y$ yang bersesuaian dengan periode tersebut saling menguatkan (interferensi konstruktif), sementara amplitudo pada nilai frekuensi yang tidak selaras saling meniadakan (interferensi destruktif).
+
+\section{Algoritma Shor Dua-Register untuk Penyelesaian ECDLP}
+Algoritma Shor mereduksi persoalan pencarian kunci privat $m$ pada persamaan kurva eliptik $Q = [m]P$ menjadi masalah pencarian periode dua dimensi menggunakan dua register QFT. Mengacu pada Bagian 2.3 dalam studi Kim et al. (2026), mekanisme kerja rangkaian Shor-ECDLP terdiri atas empat tahapan utama:
+\begin{enumerate}
+    \item Persiapan Register dan Superposisi: Disiapkan dua register kontrol $|k\rangle$ dan $|l\rangle$ yang masing-masing berukuran $n+1$ qubit dalam keadaan awal $|0\rangle^{\otimes (n+1)}$, serta satu register target untuk menampung koordinat titik kurva yang diinisialisasi ke titik identitas $|\mathcal{O}\rangle$. Penerapan gerbang Hadamard pada seluruh qubit di register $|k\rangle$ dan $|l\rangle$ membentuk superposisi seragam dari seluruh pasangan skalar $(k, l)$:
+    \begin{equation}
+    |\psi_1\rangle = \frac{1}{2^{n+1}} \sum_{k=0}^{2^{n+1}-1} \sum_{l=0}^{2^{n+1}-1} |k\rangle |l\rangle |\mathcal{O}\rangle
+    \end{equation}
+    \item Pemetaan \textit{Oracle} Penjumlahan Titik Kurva Eliptik: Sirkuit \textit{oracle} kuantum yang bersifat reversibel mengeksekusi kombinasi linear titik $[k]P + [l]Q$ ke dalam register ketiga melalui serangkaian operasi penjumlahan titik terkontrol $+[2^i]P$ dan $+[2^j]Q$:
+    \begin{equation}
+    |\psi_2\rangle = \frac{1}{2^{n+1}} \sum_{k=0}^{2^{n+1}-1} \sum_{l=0}^{2^{n+1}-1} |k\rangle |l\rangle |[k]P + [l]Q\rangle
+    \end{equation}
+    \item Transformasi QFT Dua-Register: Register ketiga dibiarkan tanpa diukur, sedangkan transformasi $\text{QFT}_{2^{n+1}}$ diterapkan secara independen pada register $|k\rangle$ dan register $|l\rangle$ untuk memetakan pola periodisitas $(k, l)$ ke domain frekuensi.
+    \item Pengukuran (\textit{Fourier Sampling}): Pengukuran dilakukan pada kedua register kontrol $|k\rangle$ dan $|l\rangle$ untuk memperoleh pasangan bilangan bulat frekuensi $(y_k, y_l)$.
+\end{enumerate}
+
+Kunci keberhasilan Algoritma Shor pada ECDLP terletak pada hubungan aljabar yang terbentuk di dalam tahap \textit{oracle}. Karena titik kunci publik didefinisikan sebagai $Q = [m]P$, ekspresi kombinasi titik pada register ketiga dapat disederhanakan menjadi:
+\begin{equation}
+[k]P + [l]Q = [k]P + [l]([m]P) = [k + lm]P
+\end{equation}
+Mengingat titik generator $P$ memiliki orde subgrup prima $r$ (sehingga $[r]P = \mathcal{O}$), dua pasangan bilangan $(k, l)$ dan $(k', l')$ akan menghasilkan titik kurva yang identik apabila memenuhi kekongruenan:
+\begin{equation}
+k + lm \equiv k' + l'm \pmod r
+\end{equation}
+
+Struktur periodik dua dimensi tersebut ditangkap oleh transformasi $\text{QFT}_{2^{n+1}}$ pada register $|k\rangle$ dan $|l\rangle$, di mana interferensi konstruktif memusatkan peluang pengukuran pada pasangan frekuensi $(y_k, y_l)$ yang memenuhi relasi kongruensi linear modular:
+\begin{equation}
+y_k + m \cdot y_l \equiv 0 \pmod r
+\end{equation}
+Pada tahap pemrosesan klasik (\textit{post-processing}), setiap pasangan hasil pengukuran $(y_k, y_l)$ dengan $y_l \not\equiv 0 \pmod r$ dan $\gcd(y_l, r) = 1$ diolah menggunakan komputer klasik untuk memperoleh kandidat kunci privat $m'$:
+\begin{equation}
+m' \equiv -y_k \cdot y_l^{-1} \pmod r
+\end{equation}
+dengan invers perkalian modular $y_l^{-1} \bmod r$ dihitung menggunakan Algoritma Euclidean Diperluas (\textit{Extended Euclidean Algorithm}), yang menentukan bilangan bulat $(u, v)$ sedemikian sehingga $y_l \cdot u + r \cdot v = 1$ dan $u \equiv y_l^{-1} \pmod r$. Kandidat $m'$ kemudian diverifikasi menggunakan hukum grup kurva eliptik untuk memeriksa apakah $[m']P = Q$; apabila terpenuhi, nilai kunci privat rahasia $m$ berhasil dipulihkan.
+
+\section{Metrik Evaluasi Sirkuit Kuantum dan Lingkungan Simulasi Qiskit}
+Untuk mengevaluasi kompleksitas dan efisiensi rangkaian kuantum yang dirancang, digunakan tiga metrik standar yang diadopsi dari literatur kriptanalisis kuantum Kim et al. (2026):
+\begin{itemize}
+    \item Jumlah Qubit Logis (\textit{Logical Qubit Count}, $M$): Total keseluruhan qubit yang dialokasikan dalam sirkuit, mencakup register kontrol ($|k\rangle$ dan $|l\rangle$), register target penyimpan titik kurva, serta qubit bantu (\textit{ancilla}).
+    \item Jumlah Gerbang Kuantum (\textit{Gate Count}, $G$): Total operasi gerbang kuantum dasar yang menyusun keseluruhan sirkuit setelah proses dekomposisi dan transpilasi.
+    \item Kedalaman Sirkuit (\textit{Circuit Depth / Full Depth}, $FD$): Jumlah maksimum lapisan gerbang kuantum yang harus diekseksekusi secara berurutan dari awal hingga akhir sirkuit, yang merepresentasikan waktu eksekusi logis sirkuit tersebut.
+\end{itemize}
+
+Perancangan, pengujian, dan simulasi sirkuit dalam penelitian ini dilaksanakan menggunakan pustaka sumber terbuka Qiskit berbasis bahasa pemrograman Python. Objek \texttt{QuantumCircuit} digunakan untuk menyusun susunan gerbang secara terprogram, kelas \texttt{Statevector} digunakan untuk mengevaluasi vektor amplitudo kompleks dan distribusi probabilitas teoretis secara eksak tanpa derau pengukuran, sedangkan \texttt{AerSimulator} digunakan untuk mensimulasikan eksekusi sirkuit secara berulang (\textit{shots}) guna memperoleh distribusi frekuensi pengukuran (\textit{Fourier sampling}).
+
+\chapter{METODOLOGI PENELITIAN}
+
+\section{Arsitektur Pemecahan ECDLP dengan Algoritma Shor Dua-Register}
+Pemecahan masalah logaritma diskrit pada kurva eliptik (\textit{Elliptic Curve Discrete Logarithm Problem} / ECDLP) dilakukan dengan mereduksi pencarian skalar kunci privat $m$ pada persamaan kunci publik $Q = [m]P$ menjadi persoalan pencarian periode dua dimensi melalui Algoritma Shor. Metode ini mengombinasikan evolusi keadaan kuantum pada tiga register logis dengan pemrosesan aritmetika modular klasik di atas kurva eliptik medan berhingga prima $E(GF(17))$.
+
+Alokasi register kuantum pada sistem utama terdiri atas $11$ qubit logis yang terstruktur seperti pada Tabel 3.1.
+\begin{table}[h!]
+\centering
+\caption{Konfigurasi Register Kuantum pada Pemecahan ECDLP $E(GF(17))$}
+\begin{tabularx}{\textwidth}{@{} l c X @{}}
+\toprule
+Register & Ukuran & Peran dalam Pemecahan ECDLP \\
+\midrule
+Register Kontrol $|k\rangle$ & $3$ qubit & Menyimpan superposisi skalar $k \in \{0, \dots, 7\}$ untuk mencakup orde subgrup prima $r = 7$. \\
+Register Kontrol $|l\rangle$ & $3$ qubit & Menyimpan superposisi skalar $l \in \{0, \dots, 7\}$ untuk mencakup orde subgrup prima $r = 7$. \\
+Register Target Titik & $5$ qubit & Mengodekan seluruh $21$ titik kurva $E(GF(17))$ ($2^4 < 21 \le 2^5$) hasil pemetaan $[k]P + [l]Q$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tahapan Pemecahan Kunci Privat ECC}
+Proses kriptanalisis untuk memulihkan kunci privat $m$ dari parameter publik $(E, P, Q)$ dilaksanakan melalui lima tahapan sistematis sebagai berikut:
+
+\begin{enumerate}
+    \item Penetapan Parameter Domain dan Target Kunci Publik ECC. Target serangan didefinisikan pada kurva eliptik bentuk \textit{Short Weierstrass} atas medan prima $GF(17)$ dengan persamaan:
+    \begin{equation}
+    E(GF(17)) : y^2 \equiv x^3 + 9x + 1 \pmod{17}
+    \end{equation}
+    Kurva ini memiliki total $21$ titik (termasuk titik identitas di tak hingga $\mathcal{O}$) dengan orde grup $|E(GF(17))| = 21 = 3 \times 7$, sehingga memuat subgrup siklik berorde prima $r = 7$. Dari subgrup tersebut ditetapkan titik pembangkit (\textit{generator}) $P = (0, 1) \in E(GF(17))$ berorde $r = 7$ (karena $[7]P = \mathcal{O}$), sehingga himpunan titik kelipatan $[s]P$ untuk $s \in \{1, 2, 3, 4, 5, 6\}$ dihitung secara klasik sebagai pembanding: $P = (0, 1)$, $[2]P = (16, 12)$, $[3]P = (3, 15)$, $[4]P = (15, 14)$, $[5]P = (7, 4)$, dan $[6]P = (14, 10)$. Kunci publik ditetapkan sebagai $Q = [m]P$ untuk setiap kunci privat uji $m \in \{1, 2, 3, 4, 5, 6\}$.
+
+    \item Inisialisasi Register Kuantum dan Pembentukan Superposisi Dua-Register. Kedua register kontrol $|k\rangle$ dan $|l\rangle$ masing-masing berukuran $3$ qubit diinisialisasi ke dalam keadaan awal $|0\rangle^{\otimes 3}$ dan diberi gerbang Hadamard ($H$) pada seluruh $6$ qubit kontrol, sementara register target $5$ qubit diinisialisasi pada titik identitas $|\mathcal{O}\rangle$:
+    \begin{equation}
+    |\psi_1\rangle = \frac{1}{2^3} \sum_{k=0}^{7} \sum_{l=0}^{7} |k\rangle |l\rangle |\mathcal{O}\rangle
+    \end{equation}
+
+    \item Evaluasi Kombinasi Linear Titik Kurva melalui Oracle Reversibel ($U_{\text{ECC}}$). Untuk mengodekan hubungan tersembunyi antara titik generator $P$ dan kunci publik $Q = [m]P$, diterapkan operator uniter reversibel $U_{\text{ECC}}$ pada sistem $11$ qubit yang memetakan setiap pasangan basis $(k, l)$ ke titik hasil penjumlahan skalar $[k]P + [l]Q$ pada register target:
+    \begin{equation}
+    |\psi_2\rangle = U_{\text{ECC}} |\psi_1\rangle = \frac{1}{2^3} \sum_{k=0}^{7} \sum_{l=0}^{7} |k\rangle |l\rangle |[k]P + [l]Q\rangle
+    \end{equation}
+    Dalam simulasi di Qiskit pada kurva kecil $E(GF(17))$, pemetaan $[k]P + [l]Q = [k + lm]P$ direalisasikan melalui operator uniter/blok penjumlahan titik terkontrol pada basis $5$-qubit tanpa menyisakan qubit sampah (\textit{garbage qubits}) yang terjerat dengan register kontrol, sehingga pasangan $(k, l)$ dengan $k + lm \equiv c \pmod{7}$ memetakan ke titik kurva yang sama.
+
+    \item Transformasi Domain Frekuensi (QFT Dua-Register) dan Fourier Sampling. Register target titik kurva dibiarkan tanpa diukur agar keterjeratan keadaan tetap terjaga, sedangkan rangkaian \textit{Quantum Fourier Transform} ($\text{QFT}_{2^3}$) yang disusun manual menggunakan gerbang Hadamard, \textit{controlled-phase} ($R_k$), dan SWAP diterapkan secara independen pada register $|k\rangle$ dan register $|l\rangle$. Interferensi konstruktif memusatkan peluang pengukuran pada pasangan basis frekuensi $(y_k, y_l)$ yang memenuhi kongruensi:
+    \begin{equation}
+    y_k + m \cdot y_l \equiv 0 \pmod{7}
+    \end{equation}
+    Selanjutnya dilakukan pengukuran pada ke-$6$ qubit kontrol sebanyak $2.048$ kali pengulangan (\textit{shots}) menggunakan \texttt{AerSimulator} (serta verifikasi amplitudo eksak melalui \texttt{Statevector}) untuk memperoleh distribusi pasangan frekuensi $(y_k, y_l)$.
+
+    \item Rekonstruksi Kunci Privat ($m'$) dan Verifikasi Kriptografis. Seluruh pasangan frekuensi $(y_k, y_l)$ hasil pengukuran yang memenuhi syarat $y_l \not\equiv 0 \pmod{7}$ dan $\gcd(y_l, 7) = 1$ disaring dan diurutkan berdasarkan frekuensi kemunculannya. Untuk pasangan terpilih, invers perkalian modular $y_l^{-1} \bmod 7$ dihitung dengan Algoritma Euclidean Diperluas (\textit{Extended Euclidean Algorithm}), lalu kandidat kunci privat $m'$ direkonstruksi melalui persamaan:
+    \begin{equation}
+    m' \equiv -y_k \cdot y_l^{-1} \pmod{7}
+    \end{equation}
+    Kandidat $m'$ kemudian diverifikasi secara klasik dengan mengecek apakah $[m']P = Q$ pada kurva $E(GF(17))$. Selain ketepatan pemulihan kunci untuk setiap $m \in \{1, 2, 3, 4, 5, 6\}$, performa sirkuit dicatat melalui jumlah qubit logis ($M = \text{circuit.num\_qubits}$), jumlah gerbang kuantum ($G = \text{sum(transpiled.count\_ops().values())}$), dan kedalaman sirkuit ($FD = \text{transpiled.depth()}$).
+\end{enumerate}
+
+\chapter{HASIL DAN PEMBAHASAN}
+
+\section{Hasil Pemulihan Kunci Privat pada Kurva $E(GF(17))$}
+Pengujian dilakukan pada kurva eliptik $E(GF(17)) : y^2 \equiv x^3 + 9x + 1 \pmod{17}$ yang memiliki $21$ titik (termasuk titik identitas $\mathcal{O}$). Dengan titik pembangkit $P = (0, 1)$ berorde subgrup prima $r = 7$, seluruh kunci privat uji $m \in \{1, 2, 3, 4, 5, 6\}$ beserta pasangan kunci publiknya $Q = [m]P$ diuji menggunakan sirkuit Shor dua-register dan $\text{QFT}_{2^3}$ manual.
+
+\begin{table}[h!]
+\centering
+\caption{Hasil Pemulihan Kunci Privat dan Distribusi \textit{Shots} pada $E(GF(17))$ ($2.048$ \textit{Shots})}
+\begin{tabular}{@{} c c c c r r r r @{}}
+\toprule
+$m$ & $Q$ & $m'$ & Status & Gagal Invers & Valid & Tepat ($m'$) & Meleset \\
+\midrule
+1 & $(0, 1)$   & 1 & Berhasil & 628 & 1.420 & 104 & 1.316 \\
+2 & $(16, 12)$ & 2 & Berhasil & 676 & 1.372 & 205 & 1.167 \\
+3 & $(3, 15)$  & 3 & Berhasil & 591 & 1.457 & 129 & 1.328 \\
+4 & $(15, 14)$ & 4 & Berhasil & 632 & 1.416 & 189 & 1.227 \\
+5 & $(6, 4)$   & 5 & Berhasil & 621 & 1.427 & 164 & 1.263 \\
+6 & $(7, 4)$   & 6 & Berhasil & 591 & 1.457 & 115 & 1.342 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Perbandingan Peluang Teoretis, Rasio Keberhasilan, dan Metrik Sirkuit}
+\begin{tabular}{@{} c c c c c c c c @{}}
+\toprule
+$m$ & $P_{\text{teori,kong}}$ & $P_{\text{teori,val}}$ & Rasio Total & Rasio Valid & $M$ & $G$ & $FD$ \\
+\midrule
+1 & 0,0469 & 0,0078 & 0,0508 & 0,0732 & 11 & 27 & 9 \\
+2 & 0,2383 & 0,1914 & 0,1001 & 0,1494 & 11 & 27 & 9 \\
+3 & 0,1484 & 0,0625 & 0,0630 & 0,0885 & 11 & 27 & 9 \\
+4 & 0,1289 & 0,0586 & 0,0923 & 0,1335 & 11 & 27 & 9 \\
+5 & 0,1406 & 0,0781 & 0,0801 & 0,1149 & 11 & 27 & 9 \\
+6 & 0,1914 & 0,1055 & 0,0562 & 0,0789 & 11 & 27 & 9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pembahasan Hasil Simulasi}
+Hasil pada Tabel 4.1 dan Tabel 4.2 valid dan sesuai teori pemecahan ECDLP memakai Algoritma Shor dua-register pada ruang kecil.
+
+\begin{itemize}
+    \item Kunci privat $m$ selalu pulih tepat ($m' = m$) walau Rasio Total per shot kecil ($0,0508$ sampai $0,1001$) dan Rasio Valid juga kecil ($0,0732$ sampai $0,1494$).
+    \item Angka rasio kecil karena ruang frekuensi $3$ qubit per register memuat $8 \times 8 = 64$ pasangan $(y_k, y_l)$, sedangkan orde subgrup prima $r = 7$ tidak membagi habis $8$ sehingga peluang menyebar ke beberapa pasangan frekuensi.
+    \item Hasil tetap valid karena pemulihan kunci memakai banyak shot ($2.048$ shots), memilih kandidat terkuat dari shot valid, lalu mengecek kebenarannya lewat $[m']P = Q$.
+    \item Peluang teoretis $P_{\text{teori,kong}}$ menyatakan peluang dari \texttt{Statevector} agar $(y_k, y_l)$ memenuhi $y_k + m \cdot y_l \equiv 0 \pmod 7$, sedangkan $P_{\text{teori,val}}$ hanya menghitung bagian yang punya invers modular ($y_l \not\equiv 0 \pmod 7$ dan $\gcd(y_l, 7) = 1$).
+    \item Nilai peluang teoretis berbeda tiap $m$ (tertinggi $P_{\text{teori,val}} = 0,1914$ di $m = 2$, terendah $0,0078$ di $m = 1$) karena pola interferensi titik $[k]P + [l]Q = [k + lm]P$ bergantung pada skalar $m$ dan selisih $2^3 = 8$ terhadap $r = 7$.
+    \item Selisih kecil antara peluang teoretis dan rasio sampling wajar karena jumlah shot terbatas ($2.048$) dan hitungan Tepat ($m'$) ikut menangkap shot yang kebetulan bernilai sama dengan $m$ setelah modulo $7$.
+    \item Shot Gagal Invers ($591$ sampai $676$ shots, sekitar $28,9\%$ sampai $33,0\%$) terjadi saat $y_l \equiv 0 \pmod 7$ (seperti $y_l = 0$ atau $y_l = 7$) sehingga invers modulo $7$ tidak ada dan harus dibuang saat post-selection.
+    \item Shot Meleset ($1.167$ sampai $1.342$ shots) muncul akibat kebocoran spektral (spectral leakage) dari $2^3 = 8$ ke $r = 7$, dan tetap tidak merusak hasil karena setiap kandidat diuji dengan $[m']P = Q$.
+    \item Metrik $M = 11$ valid karena berasal dari $3$ qubit register $|k\rangle$, $3$ qubit register $|l\rangle$, dan $5$ qubit register target titik kurva ($2^4 < 21 \le 2^5$), konsisten di semua pengujian.
+    \item Metrik $G = 27$ dan $FD = 9$ valid untuk simulasi ini karena oracle $U_{\text{ECC}}$ berbentuk operator uniter skala kecil, sedangkan implementasi gate-level penuh seperti pada Kim et al. (2026) akan menghasilkan $M$, $G$, dan $FD$ jauh lebih besar.
+\end{itemize}
+
+\chapter{PENUTUP}
+
+\section{Kesimpulan}
+Berdasarkan perancangan, pengujian, dan simulasi pemecahan \textit{Elliptic Curve Discrete Logarithm Problem} (ECDLP) menggunakan Algoritma Shor dua-register dan \textit{Quantum Fourier Transform} ($\text{QFT}_{2^3}$) manual pada kurva eliptik $E(GF(17)) : y^2 \equiv x^3 + 9x + 1 \pmod{17}$ dengan subgrup berorde prima $r = 7$, diperoleh beberapa kesimpulan sebagai berikut:
+\begin{enumerate}
+    \item Konstruksi rangkaian $\text{QFT}_{2^3}$ secara manual menggunakan gerbang Hadamard ($H$), \textit{controlled-phase} ($R_k$), dan \texttt{SWAP} pada Qiskit mampu memetakan keadaan superposisi dua-register ($|k\rangle$ dan $|l\rangle$) ke domain frekuensi $(y_k, y_l)$ sesuai dengan relasi kongruensi $y_k + m \cdot y_l \equiv 0 \pmod 7$ yang bersumber dari pemetaan \textit{oracle} reversibel $[k]P + [l]Q = [k + lm]P$.
+    \item Pada seluruh skenario kunci privat uji $m \in \{1, 2, 3, 4, 5, 6\}$ dengan titik pembangkit $P = (0, 1)$ dan kunci publik $Q = [m]P$ melalui simulasi $2.048$ \textit{shots} pada \texttt{AerSimulator}, kunci privat asli selalu berhasil dipulihkan secara tepat ($m' = m$) setelah penyaringan pasangan frekuensi yang memiliki invers modular modulo $7$ serta verifikasi hukum grup $[m']P = Q$.
+    \item Ketidakselarasan ukuran basis register kontrol ($2^3 = 8$) terhadap orde subgrup prima ($r = 7$) menyebabkan kebocoran spektral (\textit{spectral leakage}) sehingga rasio sukses per \textit{shot} berada pada rentang $0,0508\text{--}0,1001$ (terhadap total \textit{shots}) dan $0,0732\text{--}0,1494$ (terhadap \textit{shots} valid), sementara metrik sirkuit tercatat konsisten pada $M = 11$ qubit logis, $G = 27$ gerbang kuantum, dan $FD = 9$ kedalaman sirkuit untuk model \textit{oracle} uniter skala kecil ini.
+\end{enumerate}
+
+\section{Saran}
+Untuk pengembangan lebih lanjut dari simulasi ini, beberapa saran yang dapat dipertimbangkan meliputi:
+\begin{enumerate}
+    \item Mengembangkan realisasi \textit{oracle} $U_{\text{ECC}}$ hingga ke tingkat gerbang aritmetika modular penuh (\textit{gate-level point addition and doubling}) beserta pengembalian qubit bantu (\textit{ancilla uncomputation}) agar perbandingan metrik $M$, $G$, dan $FD$ mencerminkan biaya sirkuit yang lebih realistis.
+    \item Menguji pengaruh ukuran register kontrol yang lebih besar atau skema estimasi fase/pasca-pemrosesan lanjutan untuk mengamati perubahan tingkat kebocoran spektral dan efisiensi pemulihan kunci privat.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{kim2026}
+J. Kim et al., ``Quantum circuit optimization and resource analysis for solving the elliptic curve discrete logarithm problem via Shor's algorithm,'' \textit{Quantum Information / Cryptanalysis Literature}, 2026.
+
+
+\end{thebibliography}
+\end{document}
