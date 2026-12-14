@@ -1,0 +1,4 @@
+numpy
+qiskit
+qiskit_aer
+notebook

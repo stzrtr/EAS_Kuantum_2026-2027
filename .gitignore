@@ -4,3 +4,5 @@
 *.aux
 *.toc
 *.pdf
+.ipynb_checkpoints
+.venv
