@@ -295,73 +295,105 @@ Proses kriptanalisis untuk memulihkan kunci privat $m$ dari parameter publik $(E
 \chapter{HASIL DAN PEMBAHASAN}
 
 \section{Hasil Pemulihan Kunci Privat pada Kurva $E(GF(17))$}
-Pengujian dilakukan pada kurva eliptik $E(GF(17)) : y^2 \equiv x^3 + 9x + 1 \pmod{17}$ yang memiliki $21$ titik (termasuk titik identitas $\mathcal{O}$). Dengan titik pembangkit $P = (0, 1)$ berorde subgrup prima $r = 7$, seluruh kunci privat uji $m \in \{1, 2, 3, 4, 5, 6\}$ beserta pasangan kunci publiknya $Q = [m]P$ diuji menggunakan sirkuit Shor dua-register dan $\text{QFT}_{2^3}$ manual.
+Pengujian dilakukan pada kurva eliptik $E(GF(17)) : y^2 \equiv x^3 + 9x + 1 \pmod{17}$ yang memiliki $21$ titik (termasuk titik identitas $\mathcal{O}$). Berdasarkan verifikasi kelipatan titik, titik pembangkit $P = (0, 1)$ memiliki orde grup penuh $r = 21$ (dengan $[7]P = (14, 10) \neq \mathcal{O}$). Seluruh ruang kunci privat $m \in \{1, 2, \dots, 20\}$ beserta pasangan kunci publiknya $Q = [m]P$ diuji menggunakan simulasi Algoritma Shor dua-register dengan dimensi transformasi $\text{QFT}_{42}$ ($N = 21 \cdot 2^1 = 42$) berbasis matriks densitas tereduksi $\rho_{kl}$ sebanyak $2.048$ \textit{shots} per kunci. Distribusi hasil pengukuran untuk setiap kunci privat ditunjukkan pada Tabel 4.1.
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
+\small
 \caption{Hasil Pemulihan Kunci Privat dan Distribusi \textit{Shots} pada $E(GF(17))$ ($2.048$ \textit{Shots})}
 \begin{tabular}{@{} c c c c r r r r @{}}
 \toprule
 $m$ & $Q$ & $m'$ & Status & Gagal Invers & Valid & Tepat ($m'$) & Meleset \\
 \midrule
-1 & $(0, 1)$   & 1 & Berhasil & 628 & 1.420 & 104 & 1.316 \\
-2 & $(16, 12)$ & 2 & Berhasil & 676 & 1.372 & 205 & 1.167 \\
-3 & $(3, 15)$  & 3 & Berhasil & 591 & 1.457 & 129 & 1.328 \\
-4 & $(15, 14)$ & 4 & Berhasil & 632 & 1.416 & 189 & 1.227 \\
-5 & $(6, 4)$   & 5 & Berhasil & 621 & 1.427 & 164 & 1.263 \\
-6 & $(7, 4)$   & 6 & Berhasil & 591 & 1.457 & 115 & 1.342 \\
+1  & $(0, 1)$   & 1  & Berhasil & 867 & 1.181 & 1.181 & 0 \\
+2  & $(16, 12)$ & 2  & Berhasil & 933 & 1.115 & 1.115 & 0 \\
+3  & $(3, 15)$  & 3  & Berhasil & 918 & 1.130 & 1.130 & 0 \\
+4  & $(15, 14)$ & 4  & Berhasil & 880 & 1.168 & 1.168 & 0 \\
+5  & $(6, 4)$   & 5  & Berhasil & 822 & 1.226 & 1.226 & 0 \\
+6  & $(7, 4)$   & 6  & Berhasil & 870 & 1.178 & 1.178 & 0 \\
+7  & $(14, 10)$ & 7  & Berhasil & 903 & 1.145 & 1.145 & 0 \\
+8  & $(12, 1)$  & 8  & Berhasil & 870 & 1.178 & 1.178 & 0 \\
+9  & $(5, 16)$  & 9  & Berhasil & 894 & 1.154 & 1.154 & 0 \\
+10 & $(4, 4)$   & 10 & Berhasil & 878 & 1.170 & 1.170 & 0 \\
+11 & $(4, 13)$  & 11 & Berhasil & 845 & 1.203 & 1.203 & 0 \\
+12 & $(5, 1)$   & 12 & Berhasil & 915 & 1.133 & 1.133 & 0 \\
+13 & $(12, 16)$ & 13 & Berhasil & 885 & 1.163 & 1.163 & 0 \\
+14 & $(14, 7)$  & 14 & Berhasil & 888 & 1.160 & 1.160 & 0 \\
+15 & $(7, 13)$  & 15 & Berhasil & 887 & 1.161 & 1.161 & 0 \\
+16 & $(6, 13)$  & 16 & Berhasil & 851 & 1.197 & 1.197 & 0 \\
+17 & $(15, 3)$  & 17 & Berhasil & 890 & 1.158 & 1.158 & 0 \\
+18 & $(3, 2)$   & 18 & Berhasil & 845 & 1.203 & 1.203 & 0 \\
+19 & $(16, 5)$  & 19 & Berhasil & 899 & 1.149 & 1.149 & 0 \\
+20 & $(0, 16)$  & 20 & Berhasil & 928 & 1.120 & 1.120 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{table}[h!]
+Selanjutnya, perbandingan antara peluang teoretis kongruensi, peluang teoretis sampel valid, nilai ekspektasi jumlah \textit{shots} tepat, serta rasio keberhasilan empiris untuk seluruh pengujian dirangkum pada Tabel 4.2.
+
+\begin{table}[htbp]
 \centering
-\caption{Perbandingan Peluang Teoretis, Rasio Keberhasilan, dan Metrik Sirkuit}
-\begin{tabular}{@{} c c c c c c c c @{}}
+\small
+\caption{Perbandingan Peluang Teoretis, Ekspektasi Jumlah \textit{Shots}, dan Rasio Keberhasilan}
+\begin{tabular}{@{} c c c r c c @{}}
 \toprule
-$m$ & $P_{\text{teori,kong}}$ & $P_{\text{teori,val}}$ & Rasio Total & Rasio Valid & $M$ & $G$ & $FD$ \\
+$m$ & $P_{\text{teori,kong}}$ & $P_{\text{teori,val}}$ & $E[\text{Tepat}]$ & Rasio Total & Rasio Valid \\
 \midrule
-1 & 0,0469 & 0,0078 & 0,0508 & 0,0732 & 11 & 27 & 9 \\
-2 & 0,2383 & 0,1914 & 0,1001 & 0,1494 & 11 & 27 & 9 \\
-3 & 0,1484 & 0,0625 & 0,0630 & 0,0885 & 11 & 27 & 9 \\
-4 & 0,1289 & 0,0586 & 0,0923 & 0,1335 & 11 & 27 & 9 \\
-5 & 0,1406 & 0,0781 & 0,0801 & 0,1149 & 11 & 27 & 9 \\
-6 & 0,1914 & 0,1055 & 0,0562 & 0,0789 & 11 & 27 & 9 \\
+1  & 1,0000 & 0,5714 & 1.170,3 & 0,5767 & 1,0000 \\
+2  & 1,0000 & 0,5714 & 1.170,3 & 0,5444 & 1,0000 \\
+3  & 1,0000 & 0,5714 & 1.170,3 & 0,5518 & 1,0000 \\
+4  & 1,0000 & 0,5714 & 1.170,3 & 0,5703 & 1,0000 \\
+5  & 1,0000 & 0,5714 & 1.170,3 & 0,5986 & 1,0000 \\
+6  & 1,0000 & 0,5714 & 1.170,3 & 0,5752 & 1,0000 \\
+7  & 1,0000 & 0,5714 & 1.170,3 & 0,5591 & 1,0000 \\
+8  & 1,0000 & 0,5714 & 1.170,3 & 0,5752 & 1,0000 \\
+9  & 1,0000 & 0,5714 & 1.170,3 & 0,5635 & 1,0000 \\
+10 & 1,0000 & 0,5714 & 1.170,3 & 0,5713 & 1,0000 \\
+11 & 1,0000 & 0,5714 & 1.170,3 & 0,5874 & 1,0000 \\
+12 & 1,0000 & 0,5714 & 1.170,3 & 0,5532 & 1,0000 \\
+13 & 1,0000 & 0,5714 & 1.170,3 & 0,5679 & 1,0000 \\
+14 & 1,0000 & 0,5714 & 1.170,3 & 0,5664 & 1,0000 \\
+15 & 1,0000 & 0,5714 & 1.170,3 & 0,5669 & 1,0000 \\
+16 & 1,0000 & 0,5714 & 1.170,3 & 0,5845 & 1,0000 \\
+17 & 1,0000 & 0,5714 & 1.170,3 & 0,5654 & 1,0000 \\
+18 & 1,0000 & 0,5714 & 1.170,3 & 0,5874 & 1,0000 \\
+19 & 1,0000 & 0,5714 & 1.170,3 & 0,5610 & 1,0000 \\
+20 & 1,0000 & 0,5714 & 1.170,3 & 0,5469 & 1,0000 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\clearpage
 
 \section{Pembahasan Hasil Simulasi}
-Hasil pada Tabel 4.1 dan Tabel 4.2 valid dan sesuai teori pemecahan ECDLP memakai Algoritma Shor dua-register pada ruang kecil.
+Hasil pada Tabel 4.1 dan Tabel 4.2 valid dan sesuai dengan teori pemecahan ECDLP memakai Algoritma Shor dua-register pada kondisi simulasi ideal tanpa derau.
 
 \begin{itemize}
-    \item Kunci privat $m$ selalu pulih tepat ($m' = m$) walau Rasio Total per shot kecil ($0,0508$ sampai $0,1001$) dan Rasio Valid juga kecil ($0,0732$ sampai $0,1494$).
-    \item Angka rasio kecil karena ruang frekuensi $3$ qubit per register memuat $8 \times 8 = 64$ pasangan $(y_k, y_l)$, sedangkan orde subgrup prima $r = 7$ tidak membagi habis $8$ sehingga peluang menyebar ke beberapa pasangan frekuensi.
-    \item Hasil tetap valid karena pemulihan kunci memakai banyak shot ($2.048$ shots), memilih kandidat terkuat dari shot valid, lalu mengecek kebenarannya lewat $[m']P = Q$.
-    \item Peluang teoretis $P_{\text{teori,kong}}$ menyatakan peluang dari \texttt{Statevector} agar $(y_k, y_l)$ memenuhi $y_k + m \cdot y_l \equiv 0 \pmod 7$, sedangkan $P_{\text{teori,val}}$ hanya menghitung bagian yang punya invers modular ($y_l \not\equiv 0 \pmod 7$ dan $\gcd(y_l, 7) = 1$).
-    \item Nilai peluang teoretis berbeda tiap $m$ (tertinggi $P_{\text{teori,val}} = 0,1914$ di $m = 2$, terendah $0,0078$ di $m = 1$) karena pola interferensi titik $[k]P + [l]Q = [k + lm]P$ bergantung pada skalar $m$ dan selisih $2^3 = 8$ terhadap $r = 7$.
-    \item Selisih kecil antara peluang teoretis dan rasio sampling wajar karena jumlah shot terbatas ($2.048$) dan hitungan Tepat ($m'$) ikut menangkap shot yang kebetulan bernilai sama dengan $m$ setelah modulo $7$.
-    \item Shot Gagal Invers ($591$ sampai $676$ shots, sekitar $28,9\%$ sampai $33,0\%$) terjadi saat $y_l \equiv 0 \pmod 7$ (seperti $y_l = 0$ atau $y_l = 7$) sehingga invers modulo $7$ tidak ada dan harus dibuang saat post-selection.
-    \item Shot Meleset ($1.167$ sampai $1.342$ shots) muncul akibat kebocoran spektral (spectral leakage) dari $2^3 = 8$ ke $r = 7$, dan tetap tidak merusak hasil karena setiap kandidat diuji dengan $[m']P = Q$.
-    \item Metrik $M = 11$ valid karena berasal dari $3$ qubit register $|k\rangle$, $3$ qubit register $|l\rangle$, dan $5$ qubit register target titik kurva ($2^4 < 21 \le 2^5$), konsisten di semua pengujian.
-    \item Metrik $G = 27$ dan $FD = 9$ valid untuk simulasi ini karena oracle $U_{\text{ECC}}$ berbentuk operator uniter skala kecil, sedangkan implementasi gate-level penuh seperti pada Kim et al. (2026) akan menghasilkan $M$, $G$, dan $FD$ jauh lebih besar.
+    \item Kunci privat $m$ selalu pulih secara akurat ($m' = m$) pada seluruh ruang uji $m \in \{1, \dots, 20\}$ dengan Rasio Valid (HitRate) mencapai $1,0000$ dan nol kesalahan prediksi (Meleset $= 0$), sedangkan Rasio Total berada pada rentang $0,5444$ sampai $0,5986$.
+    \item Pemilihan ukuran register QFT sebesar $N = 21 \cdot 2^1 = 42$ merupakan kelipatan bulat dari orde grup $r = 21$, sehingga relasi frekuensi kuantum berlaku eksak tanpa kebocoran spektral (\textit{spectral leakage}) yang biasa muncul jika memakai dimensi pangkat dua seperti $N = 8$.
+    \item Peluang teoretis $P_{\text{teori,kong}}$ bernilai $1,0000$ pada seluruh pengujian karena dalam keadaan bebas derau setiap puncak interferensi pasangan frekuensi $(y_k, y_l)$ memenuhi relasi kongruensi $y_l \equiv m \cdot y_k \pmod{42}$.
+    \item Peluang teoretis sampel valid $P_{\text{teori,val}}$ bernilai konstan sebesar $0,5714$ karena tahap pascapemrosesan klasik hanya menerima pasangan dengan $\gcd(y_k, 21) = 1$ agar invers modular $y_k^{-1} \bmod 21$ terdefinisi, yang secara teori bilangan tepat sama dengan rasio fungsi totien Euler $\phi(21)/21 = 12/21 = 4/7 \approx 0,5714$.
+    \item Nilai $P_{\text{teori,val}}$ identik untuk setiap $m \in \{1, \dots, 20\}$ karena syarat keterbalikan $\gcd(y_k, 21) = 1$ hanya bergantung pada struktur kisi frekuensi $N = 42$ dan orde grup $r = 21$, bukan pada nilai kunci rahasia $m$.
+    \item Jumlah shot Tepat ($m'$) berfluktuasi di rentang $1.115$ sampai $1.226$ di sekitar nilai ekspektasi teoretis $E[\text{Tepat}] = 2.048 \times (4/7) = 1.170,3$, dan selisih kecil tersebut merupakan variasi wajar dari derau pencuplikan binomial ($\sigma = \sqrt{2.048 \times (4/7) \times (3/7)} \approx 22,4$).
+    \item Shot Gagal Invers ($822$ sampai $933$ shots, atau sekitar $40,14\%$ sampai $45,56\%$) muncul ketika hasil pengukuran $y_k$ memiliki faktor persekutuan dengan $21$ ($\gcd(y_k, 21) \neq 1$, yaitu kelipatan $3$ atau $7$) sehingga tidak memiliki invers modulo $21$ dan wajib disaring sebelum verifikasi klasik $[m']P = Q$.
+    \item Simulasi ini mengevaluasi $\text{QFT}_{42}$ melalui perkalian matriks uniter $U = F \otimes F$ pada matriks densitas tereduksi $\rho_{kl}$ (karena $N = 42$ bukan bilangan pangkat dua), sehingga metrik sirkuit fisik seperti jumlah qubit ($M$), jumlah gerbang ($G$), dan kedalaman sirkuit ($FD$) memerlukan transpilasi sirkuit tingkat gerbang secara terpisah dan akan bernilai jauh lebih besar pada implementasi penuh seperti pada Kim et al. (2026).
 \end{itemize}
 
 \chapter{PENUTUP}
 
 \section{Kesimpulan}
-Berdasarkan perancangan, pengujian, dan simulasi pemecahan \textit{Elliptic Curve Discrete Logarithm Problem} (ECDLP) menggunakan Algoritma Shor dua-register dan \textit{Quantum Fourier Transform} ($\text{QFT}_{2^3}$) manual pada kurva eliptik $E(GF(17)) : y^2 \equiv x^3 + 9x + 1 \pmod{17}$ dengan subgrup berorde prima $r = 7$, diperoleh beberapa kesimpulan sebagai berikut:
+Berdasarkan perancangan, pengujian, dan simulasi pemecahan \textit{Elliptic Curve Discrete Logarithm Problem} (ECDLP) menggunakan Algoritma Shor dua-register dan \textit{Quantum Fourier Transform} ($\text{QFT}_{42}$) pada kurva eliptik $E(GF(17)) : y^2 \equiv x^3 + 9x + 1 \pmod{17}$ dengan orde grup penuh $r = 21$, diperoleh beberapa kesimpulan sebagai berikut:
 \begin{enumerate}
-    \item Konstruksi rangkaian $\text{QFT}_{2^3}$ secara manual menggunakan gerbang Hadamard ($H$), \textit{controlled-phase} ($R_k$), dan \texttt{SWAP} pada Qiskit mampu memetakan keadaan superposisi dua-register ($|k\rangle$ dan $|l\rangle$) ke domain frekuensi $(y_k, y_l)$ sesuai dengan relasi kongruensi $y_k + m \cdot y_l \equiv 0 \pmod 7$ yang bersumber dari pemetaan \textit{oracle} reversibel $[k]P + [l]Q = [k + lm]P$.
-    \item Pada seluruh skenario kunci privat uji $m \in \{1, 2, 3, 4, 5, 6\}$ dengan titik pembangkit $P = (0, 1)$ dan kunci publik $Q = [m]P$ melalui simulasi $2.048$ \textit{shots} pada \texttt{AerSimulator}, kunci privat asli selalu berhasil dipulihkan secara tepat ($m' = m$) setelah penyaringan pasangan frekuensi yang memiliki invers modular modulo $7$ serta verifikasi hukum grup $[m']P = Q$.
-    \item Ketidakselarasan ukuran basis register kontrol ($2^3 = 8$) terhadap orde subgrup prima ($r = 7$) menyebabkan kebocoran spektral (\textit{spectral leakage}) sehingga rasio sukses per \textit{shot} berada pada rentang $0,0508\text{--}0,1001$ (terhadap total \textit{shots}) dan $0,0732\text{--}0,1494$ (terhadap \textit{shots} valid), sementara metrik sirkuit tercatat konsisten pada $M = 11$ qubit logis, $G = 27$ gerbang kuantum, dan $FD = 9$ kedalaman sirkuit untuk model \textit{oracle} uniter skala kecil ini.
+    \item Pemodelan sistem kuantum dua-register ($|k\rangle$ dan $|l\rangle$) melalui matriks densitas tereduksi $\rho_{kl}$ dan operator transformasi uniter $U = F \otimes F$ berdimensi $N = 21 \cdot 2^1 = 42$ mampu memetakan pola periodik dari pemetaan $[k]P + [l]Q = [k + lm]P$ secara eksak tanpa kebocoran spektral (\textit{spectral leakage}), sehingga seluruh puncak interferensi memenuhi relasi kongruensi frekuensi $y_l \equiv m \cdot y_k \pmod{42}$ dengan peluang teoretis $P_{\text{teori,kong}} = 1,0000$.
+    \item Pada seluruh ruang uji kunci privat $m \in \{1, 2, \dots, 20\}$ dengan titik pembangkit $P = (0, 1)$ dan kunci publik $Q = [m]P$ melalui simulasi $2.048$ \textit{shots} per kunci, kunci privat asli selalu berhasil dipulihkan secara akurat ($m' = m$) dengan Rasio Valid (\textit{HitRate}) mencapai $1,0000$ dan nol kesalahan prediksi (\textit{Meleset} $= 0$) setelah penyaringan syarat keterbalikan modular $\gcd(y_k, 21) = 1$ serta verifikasi hukum grup $[m']P = Q$.
+    \item Proporsi sampel valid dalam simulasi berada pada rentang Rasio Total $0,5444\text{--}0,5986$ ($1.115\text{--}1.226$ \textit{shots} tepat dari $2.048$ \textit{shots}), yang selaras dengan peluang teoretis fungsi totien Euler $P_{\text{teori,val}} = \phi(21)/21 = 4/7 \approx 0,5714$ dan nilai ekspektasi $E[\text{Tepat}] = 1.170,3$, sedangkan sisa $822\text{--}933$ \textit{shots} tersaring sebagai \textit{Gagal Invers} akibat ketiadaan invers modulo $21$.
 \end{enumerate}
 
 \section{Saran}
 Untuk pengembangan lebih lanjut dari simulasi ini, beberapa saran yang dapat dipertimbangkan meliputi:
 \begin{enumerate}
-    \item Mengembangkan realisasi \textit{oracle} $U_{\text{ECC}}$ hingga ke tingkat gerbang aritmetika modular penuh (\textit{gate-level point addition and doubling}) beserta pengembalian qubit bantu (\textit{ancilla uncomputation}) agar perbandingan metrik $M$, $G$, dan $FD$ mencerminkan biaya sirkuit yang lebih realistis.
-    \item Menguji pengaruh ukuran register kontrol yang lebih besar atau skema estimasi fase/pasca-pemrosesan lanjutan untuk mengamati perubahan tingkat kebocoran spektral dan efisiensi pemulihan kunci privat.
+    \item Mengonstruksi sirkuit tingkat gerbang (\textit{gate-level circuit}) untuk QFT berbasis register qubit ($2^n$) serta realisasi \textit{oracle} aritmetika modular kurva eliptik $U_{\text{ECC}}$ penuh beserta pengembalian qubit bantu (\textit{ancilla uncomputation}), kemudian mentranspilasinya agar metrik fisik seperti jumlah qubit ($M$), jumlah gerbang ($G$), dan kedalaman sirkuit ($FD$) dapat dievaluasi dan dibandingkan secara langsung dengan arsitektur referensi seperti pada Kim et al. (2026).
+    \item Menguji skema pascapemrosesan menggunakan pecahan berlanjut (\textit{continued fractions}) pada dimensi register pangkat dua ($N = 2^n$) serta menambahkan model derau perangkat keras kuantum (\textit{noisy simulator}) untuk mengkaji ketahanan pemulihan kunci privat terhadap kebocoran spektral dan galat gerbang.
 \end{enumerate}
 
 \begin{thebibliography}{9}

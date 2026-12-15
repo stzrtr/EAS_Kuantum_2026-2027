@@ -1,0 +1,403 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx,amsmath,amssymb,graphicx,booktabs,longtable,array,listings,xcolor,tikz,quantikz}
+\usepackage[left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace,caption}
+\usepackage[hidelinks]{hyperref}
+\onehalfspacing
+\setlength{\emergencystretch}{3em}
+\renewcommand{\contentsname}{DAFTAR ISI}
+\renewcommand{\chaptername}{BAB}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\bibname}{DAFTAR PUSTAKA}
+\renewcommand{\appendixname}{LAMPIRAN}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,
+ keywordstyle=\color{blue!70!black},commentstyle=\color{green!40!black},numbers=left,numberstyle=\tiny,frame=single,keepspaces=true}
+\newcommand{\GF}{\mathrm{GF}}
+\newcommand{\Oi}{\mathcal{O}}
+\begin{document}
+\begin{titlepage}\centering\singlespacing
+{\bfseries\large IMPLEMENTASI QUANTUM FOURIER TRANSFORM\\ DUA-REGISTER DALAM ALGORITMA SHOR UNTUK\\ PEMULIHAN KUNCI PRIVAT PADA ELLIPTIC CURVE\\ DISCRETE LOGARITHM PROBLEM (ECDLP)\\[8pt] MATA KULIAH PENGANTAR KOMPUTASI KUANTUM\par}
+\vfill\includegraphics[width=4.5cm]{figs/logo_its.png}\vfill
+{\bfseries Disusun Oleh:}\\[4pt]
+\begin{tabular}{ll}M. Rigid Abdullah S. & (5002221151)\\ Sabilah Dwi Safitri & (5002231042)\\ Nabilah Ardelia & (5002231167)\end{tabular}\\[16pt]
+{\bfseries Dosen Pengampu:}\\[4pt] Dr. Dwi Ratna Sulistyaningrum, S.Si, MT\\ 19690405 199403 2 003\\
+\vfill{\bfseries DEPARTEMEN MATEMATIKA\\ FAKULTAS SAINS DAN ANALITIKA DATA\\ INSTITUT TEKNOLOGI SEPULUH NOPEMBER\\ SURABAYA 2026\par}
+\end{titlepage}
+\pagenumbering{roman}
+\chapter*{ABSTRAK}\addcontentsline{toc}{chapter}{ABSTRAK}
+Elliptic Curve Cryptography (ECC) bersandar pada sulitnya ECDLP, yaitu mencari $m$ dari $Q=[m]P$. Proyek ini mengimplementasikan Algoritma Shor dua-register untuk memulihkan $m$ pada kurva mainan $E(\GF(17))$ dengan $y^2=x^3+9x+1$, yang memiliki 21 titik. QFT disusun manual dari gerbang Hadamard, \emph{controlled-phase}, dan SWAP, lalu diuji terhadap definisi matriksnya. Sirkuit lengkap memakai 23 qubit dan oracle reversibel berbasis tabel, dan dijalankan pada Qiskit AerSimulator tanpa derau sebanyak 2.048 \emph{shots} per kunci. Sebagai pembanding disertakan perhitungan ideal $N=42$. Seluruh kunci $m=1,\dots,20$ berhasil dipulihkan, dengan peluang keberhasilan per \emph{shot} sekitar 0,56.
+
+\medskip\noindent\textbf{Kata kunci:} Algoritma Shor, ECDLP, Quantum Fourier Transform, Qiskit, sirkuit reversibel.
+\clearpage
+\tableofcontents\clearpage\pagenumbering{arabic}
+
+\chapter{PENDAHULUAN}
+\section{Latar Belakang}
+Keamanan data digital, mulai dari layanan perbankan, HTTPS, hingga transaksi \emph{blockchain}, sangat bergantung pada kriptografi kunci publik. Salah satu metode yang banyak digunakan adalah \emph{Elliptic Curve Cryptography} (ECC), yang memberikan keamanan klasik kuat dengan ukuran kunci jauh lebih kecil daripada RSA. Kekuatan ECC bertumpu pada sulitnya \emph{Elliptic Curve Discrete Logarithm Problem} (ECDLP): diberikan titik $P$ dan kunci publik $Q=[m]P$, tentukan kunci privat $m$. Menghitung $Q$ dari $m$ mudah, tetapi arah sebaliknya sangat mahal bagi komputer klasik untuk kurva berukuran standar.
+
+Algoritma Shor \cite{shor} dapat menyelesaikan ECDLP dalam waktu polinomial pada komputer kuantum. Komponen kuncinya adalah \emph{Quantum Fourier Transform} (QFT) yang diterapkan pada dua register untuk mengubah pola periodik tersembunyi menjadi informasi frekuensi. Kim dkk.\ \cite{kim} mengestimasi sumber daya logis serangan ini pada kurva standar dan memperoleh biaya yang jauh di bawah ambang keamanan kuantum level 1 dari NIST. Hasil tersebut berupa estimasi sumber daya, bukan serangan yang benar-benar dijalankan pada perangkat kuantum.
+
+Simulasi serangan utuh pada kurva besar tidak mungkin dilakukan pada komputer klasik. Karena itu proyek ini memakai kurva mainan $E(\GF(17))$, yang juga dipakai sebagai contoh oleh Kim dkk.\ \cite{kim}. QFT disusun secara manual dan digabungkan ke dalam Algoritma Shor menggunakan Python dan Qiskit.
+
+Gambaran cara kerjanya sebagai berikut. Komputer kuantum menyiapkan superposisi dari banyak pasangan skalar $(k,l)$, lalu menghitung titik $[k]P+[l]Q$ untuk seluruh pasangan itu dalam satu kali evaluasi sirkuit. Pengukuran langsung tidak berguna, karena hanya menghasilkan satu pasangan acak. Informasi tentang $m$ tersimpan pada \emph{pola}: pasangan yang berbeda menghasilkan titik yang sama secara teratur. QFT mengubah keteraturan tersebut menjadi puncak peluang pada frekuensi tertentu, dan dari puncak itulah $m$ dihitung dengan aritmetika modular biasa.
+
+\subsection*{Batasan Masalah}
+Proyek ini dibatasi pada: (1) kurva $E(\GF(17))$ dengan generator berorde 21; (2) simulasi ideal tanpa derau dan tanpa koreksi galat; (3) oracle berbasis tabel, bukan aritmetika modular reversibel; dan (4) konektivitas penuh antarqubit pada saat transpilasi. Dengan batasan ini, hasil proyek menunjukkan kebenaran logika algoritma, bukan kemampuan perangkat keras saat ini untuk memecahkan ECC.
+\section{Rumusan Masalah}
+\begin{enumerate}
+\item Bagaimana membuat dan menguji rangkaian QFT secara manual dengan gerbang kuantum dasar di Qiskit?
+\item Bagaimana memodelkan kurva $E(\GF(17))$ serta membentuk pasangan kunci privat dan publik secara klasik sebagai pembanding?
+\item Bagaimana menggabungkan QFT dua-register dengan operasi kurva eliptik dalam Algoritma Shor untuk memulihkan kunci privat $m$?
+\end{enumerate}
+\section{Tujuan Proyek}
+\begin{enumerate}
+\item Membangun QFT dari gerbang $H$, \emph{controlled-phase}, dan SWAP, serta membuktikan secara numerik bahwa matriksnya sama dengan definisi teoretis.
+\item Menyusun operasi grup $E(\GF(17))$ untuk menghasilkan pasangan kunci uji.
+\item Memulihkan kunci privat $m\in\{1,\dots,20\}$ melalui sirkuit Shor-ECDLP dan mengukur metrik sirkuitnya.
+\end{enumerate}
+\section{Manfaat Proyek}
+Bagi mahasiswa, proyek ini memberi pemahaman konkret tentang QFT, aritmetika kurva eliptik, dan cara komputer kuantum mengancam sistem kriptografi. Bagi pengembangan ilmu, proyek ini menyediakan contoh simulasi yang dapat dijalankan ulang (Lampiran \ref{lamp}) sekaligus gambaran pentingnya peralihan ke \emph{Post-Quantum Cryptography}.
+
+\chapter{DASAR TEORI}
+\section{Medan Berhingga Prima dan Kurva Eliptik}
+Untuk bilangan prima $p$, medan $\GF(p)=\{0,1,\dots,p-1\}$ dilengkapi penjumlahan dan perkalian modulo $p$; setiap elemen tak nol memiliki invers perkalian. Kurva eliptik bentuk \emph{short Weierstrass} atas $\GF(p)$, $p>3$, adalah himpunan solusi
+\begin{equation} y^2\equiv x^3+ax+b \pmod p,\qquad 4a^3+27b^2\not\equiv 0 \pmod p, \end{equation}
+ditambah titik tak hingga $\Oi$. Himpunan ini membentuk grup abelian dengan identitas $\Oi$ dan invers $-(x,y)=(x,-y)$. Untuk $P_1=(x_1,y_1)$ dan $P_2=(x_2,y_2)$ dengan $P_1\neq\pm P_2$,
+\begin{equation} \lambda=(y_2-y_1)(x_2-x_1)^{-1}, \end{equation}
+sedangkan untuk penggandaan titik ($y_1\neq0$)
+\begin{equation} \lambda=(3x_1^2+a)(2y_1)^{-1}. \end{equation}
+Titik hasilnya adalah
+\begin{equation} x_3=\lambda^2-x_1-x_2,\qquad y_3=\lambda(x_1-x_3)-y_1 \pmod p. \end{equation}
+Perkalian skalar $[m]P$ adalah penjumlahan $P$ sebanyak $m$ kali, dan orde $r$ dari $P$ adalah bilangan positif terkecil dengan $[r]P=\Oi$. ECDLP meminta $m\in\{1,\dots,r-1\}$ dari $P$ dan $Q=[m]P$.
+
+\subsection*{Contoh Perhitungan}
+Ambil $P=(0,1)$, dengan $a=9$ dan $p=17$. Untuk menggandakan $P$, dipakai $\lambda=(3\cdot0^2+9)(2\cdot1)^{-1}$. Karena $2^{-1}\equiv9$, diperoleh $\lambda\equiv81\equiv13$. Maka $x_3\equiv13^2-0\equiv16$ dan $y_3\equiv13(0-16)-1\equiv12$, sehingga $[2]P=(16,12)$.
+
+Selanjutnya $[3]P=P+[2]P$. Gradiennya $\lambda\equiv(12-1)(16-0)^{-1}$. Karena $16^{-1}\equiv16$, diperoleh $\lambda\equiv11\cdot16\equiv6$. Maka $x_3\equiv36-0-16\equiv3$ dan $y_3\equiv6(0-3)-1\equiv15$, sehingga $[3]P=(3,15)$. Proses yang sama diulang sampai $[21]P=\Oi$.
+Pada standar ECC, titik generator dipilih berorde prima besar. Kurva mainan dalam proyek ini memakai $r=21=3\times7$ (komposit), sehingga ECDLP-nya mudah dipecahkan secara klasik, misalnya dengan pencarian langsung atau metode Pohlig--Hellman. Kurva ini hanya digunakan sebagai model untuk memeriksa cara kerja algoritma, bukan contoh parameter yang aman.
+
+\section{Qubit dan Gerbang Kuantum}
+Keadaan satu qubit adalah $|\psi\rangle=\alpha|0\rangle+\beta|1\rangle$ dengan $|\alpha|^2+|\beta|^2=1$. Sistem $n$ qubit berada di ruang berdimensi $2^n$, dan setiap evolusi tertutup adalah operator uniter sehingga bersifat reversibel. Gerbang yang dipakai:
+\begin{itemize}
+\item Hadamard $H$, pembentuk superposisi seragam, dan Pauli-$X$, negasi bit.
+\item \emph{Controlled-phase} $CP(\theta)$, yang memberi fase $e^{i\theta}$ pada keadaan $|11\rangle$.
+\item SWAP, penukar dua qubit.
+\item CNOT, Toffoli, dan \emph{multi-controlled} $X$ (MCX), yang membalik target jika semua qubit kontrol bernilai 1. MCX menjadi blok penyusun oracle.
+\end{itemize}
+
+Tiga sifat mekanika kuantum berperan dalam algoritma ini. \textbf{Superposisi} memungkinkan register berada dalam kombinasi linear semua nilai basis; $n$ gerbang Hadamard pada $|0\rangle^{\otimes n}$ menghasilkan $2^{-n/2}\sum_x|x\rangle$. \textbf{Keterikatan} (\emph{entanglement}) muncul setelah oracle, karena isi register titik bergantung pada nilai $k$ dan $l$. \textbf{Interferensi} terjadi pada QFT, ketika amplitudo dengan fase searah saling menguatkan dan amplitudo dengan fase berlawanan saling meniadakan.
+
+Reversibilitas berarti setiap operasi harus dapat dibalik. Karena itu penjumlahan titik tidak boleh menimpa informasi secara sembarang. Pada proyek ini, penambahan titik tetap $S$, yaitu $R\mapsto R+S$, merupakan permutasi atas anggota grup dengan invers $R\mapsto R-S$, sehingga dapat diwujudkan sebagai sirkuit uniter.
+\section{Quantum Fourier Transform}
+Untuk dimensi $N$ sembarang, transformasi Fourier kuantum didefinisikan sebagai
+\begin{equation} F_N|x\rangle=\frac1{\sqrt N}\sum_{y=0}^{N-1}e^{2\pi i xy/N}|y\rangle. \label{eq:qft}\end{equation}
+Jika $N=2^n$ dan $x=x_1x_2\dots x_n$ (dengan $x_1$ paling signifikan), keluaran \eqref{eq:qft} dapat difaktorkan:
+\begin{equation} F_{2^n}|x\rangle=\frac{1}{2^{n/2}}\bigotimes_{j=n}^{1}\left(|0\rangle+e^{2\pi i\,0.x_j x_{j+1}\dots x_n}|1\rangle\right). \end{equation}
+Faktorisasi inilah yang menghasilkan sirkuit standar: satu $H$ per qubit, rotasi $CP(\pi/2^{d})$ antara qubit berjarak $d$, lalu SWAP untuk membalik urutan bit. Qiskit memakai urutan \emph{little-endian} (qubit 0 paling tidak signifikan), sehingga kode memproses qubit dari indeks terbesar. Untuk $N=42$ faktorisasi ini tidak berlaku karena 42 bukan pangkat dua; karena itu $N=42$ pada proyek ini hanya dipakai dalam perhitungan matriks.
+
+\subsection*{Contoh: $F_8|5\rangle$}
+Untuk $n=3$ dan $x=5=101_2$, pecahan binernya adalah $0.x_3=0.1=\tfrac12$, $0.x_2x_3=0.01=\tfrac14$, dan $0.x_1x_2x_3=0.101=\tfrac58$. Jadi
+\begin{equation*} F_8|5\rangle=\tfrac{1}{\sqrt8}\,(|0\rangle-|1\rangle)\otimes(|0\rangle+i|1\rangle)\otimes(|0\rangle+e^{2\pi i\cdot 5/8}|1\rangle). \end{equation*}
+Ketiga faktor tidak saling terikat, sehingga masing-masing cukup dibentuk oleh satu Hadamard dan rotasi fase terkontrol.
+
+\subsection*{Biaya Sirkuit QFT}
+QFT $n$ qubit memerlukan $n$ Hadamard, $n(n-1)/2$ gerbang $CP$, dan $\lfloor n/2\rfloor$ SWAP. Untuk $n=9$ berarti 9 Hadamard, 36 $CP$, dan 4 SWAP per register. Jumlahnya tumbuh kuadratik terhadap $n$, jauh lebih hemat daripada menyimpan matriks berukuran $2^n\times2^n$.
+\section{Algoritma Shor Dua-Register untuk ECDLP}
+Disiapkan dua register $|k\rangle$ dan $|l\rangle$ berdimensi $N$ serta satu register titik yang diawali $|\Oi\rangle$. Setelah Hadamard dan oracle,
+\begin{equation} |\psi\rangle=\frac1N\sum_{k=0}^{N-1}\sum_{l=0}^{N-1}|k\rangle|l\rangle\,|[k]P+[l]Q\rangle. \end{equation}
+Karena $Q=[m]P$, berlaku
+\begin{equation} [k]P+[l]Q=[(k+lm)\bmod r]P, \end{equation}
+sehingga dua pasangan memberi titik yang sama tepat bila $k+lm\equiv k'+l'm \pmod r$. QFT pada kedua register kontrol, diikuti pengukuran, menghasilkan $(y_k,y_l)$.
+
+Register titik tidak perlu diukur. Secara matematis, hasilnya sama seperti jika register tersebut diukur lebih dulu dan menghasilkan $[c]P$: register kontrol tinggal memuat pasangan yang memenuhi $k+lm\equiv c\pmod r$. Nilai $c$ acak, tetapi hanya memengaruhi fase, bukan peluang $(y_k,y_l)$.
+\subsection{Kasus ideal: $r$ membagi $N$}
+Puncak hanya muncul pada $y_k=jN/r$ dan $y_l\equiv m\,y_k \pmod N$, $j=0,\dots,r-1$, masing-masing dengan peluang $1/r$. Jadi
+\begin{equation} y_l-m\,y_k\equiv0\pmod N. \label{eq:ideal}\end{equation}
+Jika $\gcd(y_k,r)=1$, kandidat kunci adalah
+\begin{equation} m'\equiv y_l\,y_k^{-1}\pmod r. \end{equation}
+Untuk $N=42$ diperoleh $y_k=2j$, sehingga syarat invers harus terhadap $r$, bukan $N$. Peluang sampel valid adalah $\varphi(21)/21=12/21=4/7$.
+
+\subsubsection*{Penurunan posisi puncak}
+Untuk satu nilai $c$, amplitudo $|y_k,y_l,[c]P\rangle$ setelah QFT adalah
+\begin{equation*} A=\frac{1}{N^2}\sum_{l=0}^{N-1}\ \sum_{k\equiv c-lm\ (r)}\omega^{ky_k+ly_l},\qquad\omega=e^{2\pi i/N}. \end{equation*}
+Tulis $k=k_0+tr$ dengan $k_0=(c-lm)\bmod r$ dan $t=0,\dots,N/r-1$. Jumlah $\sum_t\omega^{try_k}$ bernilai nol kecuali $y_k=jN/r$. Pada nilai tersebut $\omega^{ky_k}=e^{2\pi ij(c-lm)/r}$, sehingga jumlah terhadap $l$ menjadi $\sum_l e^{2\pi il(y_l-jmN/r)/N}$. Jumlah ini hanya tak nol jika $y_l\equiv jmN/r\pmod N$. Besar amplitudonya $|A|=1/r$. Menjumlahkan $|A|^2$ atas $r$ nilai $c$ menghasilkan peluang $1/r$ untuk setiap $j$.
+
+\subsubsection*{Contoh ($m=5$, $N=42$)}
+Untuk $j=1$ diperoleh $y_k=2$ dan $y_l=10$. Karena $\gcd(2,21)=1$ dan $2^{-1}\equiv11\pmod{21}$, maka $m'\equiv10\cdot11=110\equiv5$. Kunci pulih dari satu kali pengukuran.
+\subsection{Kasus sirkuit qubit: $N=2^n$}
+Bila $r$ tidak membagi $N$, puncak menyebar (\emph{spectral leakage}) di sekitar $y_k\approx jN/r$ dan $y_l\approx (jm\bmod r)N/r$. Pascapemrosesannya adalah
+\begin{equation} a=\left\lfloor \frac{r\,y_k}{N}\right\rceil\bmod r,\quad b=\left\lfloor \frac{r\,y_l}{N}\right\rceil\bmod r,\quad m'\equiv b\,a^{-1}\pmod r, \label{eq:round}\end{equation}
+dengan syarat $\gcd(a,r)=1$. Invers dihitung dengan Algoritma Euclidean Diperluas, lalu kandidat diverifikasi melalui $[m']P=Q$. Proyek ini memilih $n=9$, yaitu $N=512\ge r^2=441$, sebagai margin agar pembulatan sering tepat.
+
+\subsubsection*{Contoh ($m=5$, $N=512$)}
+Puncak $j=1$ berada di sekitar $y_k\approx512/21=24{,}38$ dan $y_l\approx5\cdot24{,}38=121{,}9$. Jika terukur $y_k=24$ dan $y_l=122$, maka $a=\lfloor 0{,}984\rceil=1$ dan $b=\lfloor5{,}004\rceil=5$, sehingga $m'=5$. Sebaliknya, untuk $j=3$ terukur misalnya $y_k=73$, sehingga $a=\lfloor2{,}994\rceil=3$. Karena $\gcd(3,21)=3$, invers tidak ada dan sampel dihitung sebagai gagal invers. Pembulatan menghasilkan bilangan yang benar selama simpangan $y$ dari puncaknya kurang dari $N/(2r)\approx12{,}2$.
+\section{Metrik Sirkuit dan Lingkungan Simulasi}
+Metrik yang dicatat adalah jumlah qubit logis $M$, jumlah gerbang $G$, dan kedalaman sirkuit $FD$, yaitu banyaknya lapisan gerbang yang harus dieksekusi berurutan \cite{kim}. Simulasi menggunakan Qiskit (kelas \texttt{QuantumCircuit} dan \texttt{Operator}) serta \texttt{AerSimulator} metode \emph{statevector}.
+
+\chapter{METODOLOGI}
+\section{Arsitektur}
+Perhitungan dibagi menjadi dua bagian yang dibedakan dengan tegas:
+\begin{itemize}
+\item \textbf{Bagian A (referensi ideal)}, $N=42$: distribusi $(y_k,y_l)$ dihitung dengan transformasi Fourier numerik klasik (NumPy), \emph{bukan sirkuit kuantum}. Sampel diambil dengan pembangkit acak NumPy (benih 54321).
+\item \textbf{Bagian B (sirkuit)}, $N=512$: sirkuit qubit lengkap dijalankan pada AerSimulator sebanyak 2.048 \emph{shots} per kunci (benih 12345).
+\end{itemize}
+\begin{table}[h]\centering\caption{Register kuantum pada Bagian B}
+\begin{tabular}{lcp{7.5cm}}\toprule Register & Qubit & Peran\\\midrule
+$|k\rangle$ & 9 & Skalar $k\in\{0,\dots,511\}$\\ $|l\rangle$ & 9 & Skalar $l\in\{0,\dots,511\}$\\ Titik $|R\rangle$ & 5 & Indeks 21 titik kurva ($2^4<21\le2^5$)\\\midrule Total & 23 & Tanpa qubit bantu\\\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[h]\centering
+\begin{quantikz}[row sep=0.45cm]
+\lstick{$|0\rangle^{\otimes 9}_k$} & \gate{H^{\otimes 9}} & \ctrl{2} & \qw & \gate{F_{512}} & \meter{} \\
+\lstick{$|0\rangle^{\otimes 9}_l$} & \gate{H^{\otimes 9}} & \qw & \ctrl{1} & \gate{F_{512}} & \meter{} \\
+\lstick{$|\mathcal{O}\rangle_R$} & \qw & \gate{+[k]P} & \gate{+[l]Q} & \qw & \qw
+\end{quantikz}
+\caption{Skema sirkuit Shor-ECDLP}\end{figure}
+
+\section{Parameter Kurva dan Kunci}
+Kurva yang dipakai adalah $y^2\equiv x^3+9x+1\pmod{17}$ dengan 21 titik. Generator $P=(0,1)$ berorde 21, dengan $[7]P=(14,10)\neq\Oi$ dan $[3]P=(3,15)\ne\Oi$. Kunci publik $Q=[m]P$ dibuat untuk setiap $m\in\{1,\dots,20\}$.
+
+\begin{longtable}{rcrc}
+\caption{Kelipatan $[s]P$ dan indeks penyandiannya}\\\toprule
+$s$ & $[s]P$ & Indeks & Biner\\\midrule\endfirsthead
+\toprule $s$ & $[s]P$ & Indeks & Biner\\\midrule\endhead
+1 & $(0, 1)$ & 1 & \texttt{00001}\\
+2 & $(16, 12)$ & 20 & \texttt{10100}\\
+3 & $(3, 15)$ & 4 & \texttt{00100}\\
+4 & $(15, 14)$ & 18 & \texttt{10010}\\
+5 & $(6, 4)$ & 9 & \texttt{01001}\\
+6 & $(7, 4)$ & 11 & \texttt{01011}\\
+7 & $(14, 10)$ & 16 & \texttt{10000}\\
+8 & $(12, 1)$ & 13 & \texttt{01101}\\
+9 & $(5, 16)$ & 8 & \texttt{01000}\\
+10 & $(4, 4)$ & 5 & \texttt{00101}\\
+11 & $(4, 13)$ & 6 & \texttt{00110}\\
+12 & $(5, 1)$ & 7 & \texttt{00111}\\
+13 & $(12, 16)$ & 14 & \texttt{01110}\\
+14 & $(14, 7)$ & 15 & \texttt{01111}\\
+15 & $(7, 13)$ & 12 & \texttt{01100}\\
+16 & $(6, 13)$ & 10 & \texttt{01010}\\
+17 & $(15, 3)$ & 17 & \texttt{10001}\\
+18 & $(3, 2)$ & 3 & \texttt{00011}\\
+19 & $(16, 5)$ & 19 & \texttt{10011}\\
+20 & $(0, 16)$ & 2 & \texttt{00010}\\
+21 & $\mathcal{O}$ & 0 & \texttt{00000}\\
+\bottomrule\end{longtable}
+Kolom $s$ hanya untuk verifikasi klasik. Sirkuit tidak memakai $s$; indeks ditentukan semata-mata oleh urutan koordinat titik.
+\section{Konstruksi dan Pengujian QFT}
+QFT dibangun dari $H$, $CP$, dan SWAP. Untuk $n=1,\dots,9$, matriks sirkuit (\texttt{Operator}) dibandingkan dengan matriks $F_{2^n}$ dari persamaan \eqref{eq:qft}; galat maksimum elemennya harus di bawah $10^{-9}$.
+
+Fungsi \texttt{qft(m)} memproses qubit dari yang paling signifikan. Pada qubit $j$ diterapkan Hadamard, lalu $CP(\pi/2^{j-k})$ dengan setiap qubit $k<j$. Semakin jauh jarak kedua qubit, semakin kecil sudut rotasinya. Setelah semua qubit diproses, $\lfloor m/2\rfloor$ SWAP membalik urutan bit. Pengujian terhadap matriks penuh penting karena kesalahan urutan bit sering tidak terlihat jika hanya diuji pada masukan $|0\rangle$, yang selalu menghasilkan superposisi seragam.
+\begin{figure}[h]\centering\includegraphics[width=0.75\textwidth]{figs/fig_qft3.pdf}\caption{Contoh QFT 3 qubit hasil kode}\end{figure}
+
+\section{Oracle Penjumlahan Titik}
+Oracle memenuhi $|k\rangle|l\rangle|\Oi\rangle\mapsto|k\rangle|l\rangle|[k]P+[l]Q\rangle$ dan disusun sebagai berikut.
+\begin{enumerate}
+\item Titik disandikan dengan indeks: 0 untuk $\Oi$, lalu 1--20 menurut urutan koordinat. Penyandian ini tidak memakai logaritma diskret.
+\item Untuk $i=0,\dots,8$, qubit $k_i$ mengontrol permutasi $R\mapsto R+[2^i]P$, dan qubit $l_i$ mengontrol $R\mapsto R+[2^i]Q$. Titik $[2^i]P$ dan $[2^i]Q$ diperoleh dengan penggandaan berulang, sehingga nilai $m$ tidak dipakai.
+\item Setiap permutasi 5 bit disintesis menjadi gerbang MCX dengan metode berbasis transformasi \cite{mmd}, lalu setiap MCX diberi satu kontrol tambahan. Seluruh permutasi diuji untuk ke-32 masukan basis.
+\end{enumerate}
+Oracle ini \textbf{berbasis tabel}: seluruh titik kurva didaftar secara klasik. Cara ini hanya layak untuk kurva sangat kecil dan berbeda dari oracle aritmetika modular reversibel pada \cite{kim,roetteler}.
+
+\subsection*{Cara Kerja Sintesis}
+Permutasi untuk $+S$ dinyatakan sebagai tabel $f$ dengan 32 entri. Entri 0--20 memuat indeks titik hasil penjumlahan, sedangkan entri 21--31 dibiarkan tetap agar $f$ tetap bijektif. Sebagai contoh, $f$ untuk $+P$ memetakan indeks $\Oi$ (0) ke indeks $(0,1)$, yaitu 1.
+
+Algoritma sintesis memeriksa $x=0,1,\dots,31$ secara berurutan. Jika keluaran sementara $f(x)$ berbeda dari $x$, gerbang MCX ditambahkan pada sisi keluaran: mula-mula untuk menyalakan bit yang kurang, kemudian untuk mematikan bit yang berlebih. Kontrol gerbang dipilih sehingga baris-baris sebelumnya yang sudah cocok tidak berubah. Setelah seluruh baris cocok, urutan gerbang dibalik untuk memperoleh sirkuit $f$. Pada tahap akhir, setiap gerbang diberi tambahan kontrol dari qubit $k_i$ atau $l_i$, sehingga permutasi hanya bekerja jika bit tersebut bernilai 1. Penjumlahan $[k]P$ terbentuk karena $k=\sum_i k_i2^i$.
+\section{Pengukuran, Pascapemrosesan, dan Metrik}
+Hanya 18 qubit kontrol yang diukur. Selain \emph{shots}, peluang eksak register kontrol diambil dari simulator dan dibandingkan dengan perhitungan analitik. Kandidat kunci dihitung dengan persamaan \eqref{eq:round}. Metrik diperoleh dengan transpilasi ke basis $\{R_z,\sqrt X,X,\mathrm{CNOT}\}$ (\texttt{optimization\_level=1}), dengan konektivitas penuh antarqubit. Nilai $G$ tidak menghitung operasi pengukuran.
+
+Urutan pascapemrosesan untuk setiap kunci adalah: (1) kelompokkan 2.048 hasil ukur menjadi pasangan $(y_k,y_l)$; (2) hitung $a$ dan $b$; (3) buang sampel dengan $\gcd(a,21)\neq1$; (4) hitung $m'$; (5) urutkan kandidat menurut frekuensi; dan (6) ambil kandidat tersering yang memenuhi $[m']P=Q$. Sampel disebut \emph{tepat} jika $m'=m$ dan \emph{meleset} jika $m'\neq m$. Label ini memakai nilai $m$ asli hanya untuk evaluasi; penyerang cukup memakai verifikasi $[m']P=Q$.
+
+\chapter{HASIL DAN PEMBAHASAN}
+\section{Pengujian QFT}
+\begin{table}[h]\centering\caption{Galat maksimum matriks QFT buatan terhadap $F_{2^n}$}
+\begin{tabular}{ccc}\toprule $n$ & $N$ & Galat maksimum\\\midrule
+1 & 2 & $8{,}7\times10^{-17}$\\
+2 & 4 & $1{,}3\times10^{-16}$\\
+3 & 8 & $1{,}2\times10^{-16}$\\
+4 & 16 & $1{,}9\times10^{-16}$\\
+5 & 32 & $1{,}4\times10^{-16}$\\
+6 & 64 & $1{,}3\times10^{-16}$\\
+7 & 128 & $1{,}1\times10^{-16}$\\
+8 & 256 & $9{,}8\times10^{-17}$\\
+9 & 512 & $7{,}2\times10^{-17}$\\
+\bottomrule\end{tabular}\end{table}
+Seluruh galat berada pada orde presisi mesin, sehingga sirkuit QFT sesuai dengan definisinya.
+
+Galat tidak tepat nol karena bilangan kompleks disimpan dalam presisi ganda. Tidak terlihat pertumbuhan galat yang berarti hingga $n=9$, yaitu matriks $512\times512$ dengan 262.144 elemen. Hasil ini menjawab rumusan masalah pertama: QFT buatan sendiri setara secara numerik dengan definisi teoretis, termasuk urutan bitnya.
+\section{Referensi Ideal ($N=42$, Perhitungan Numerik)}
+\begin{longtable}{rcrrrrr}
+\caption{Hasil ideal $N=42$ (2.048 \emph{shots})}\\\toprule
+$m$ & $Q$ & $m'$ & Gagal invers & Valid & Tepat & Meleset\\\midrule\endfirsthead
+\toprule $m$ & $Q$ & $m'$ & Gagal invers & Valid & Tepat & Meleset\\\midrule\endhead
+1 & (0, 1) & 1 & 867 & 1.181 & 1.181 & 0\\
+2 & (16, 12) & 2 & 933 & 1.115 & 1.115 & 0\\
+3 & (3, 15) & 3 & 918 & 1.130 & 1.130 & 0\\
+4 & (15, 14) & 4 & 880 & 1.168 & 1.168 & 0\\
+5 & (6, 4) & 5 & 822 & 1.226 & 1.226 & 0\\
+6 & (7, 4) & 6 & 870 & 1.178 & 1.178 & 0\\
+7 & (14, 10) & 7 & 903 & 1.145 & 1.145 & 0\\
+8 & (12, 1) & 8 & 870 & 1.178 & 1.178 & 0\\
+9 & (5, 16) & 9 & 894 & 1.154 & 1.154 & 0\\
+10 & (4, 4) & 10 & 878 & 1.170 & 1.170 & 0\\
+11 & (4, 13) & 11 & 845 & 1.203 & 1.203 & 0\\
+12 & (5, 1) & 12 & 915 & 1.133 & 1.133 & 0\\
+13 & (12, 16) & 13 & 885 & 1.163 & 1.163 & 0\\
+14 & (14, 7) & 14 & 888 & 1.160 & 1.160 & 0\\
+15 & (7, 13) & 15 & 887 & 1.161 & 1.161 & 0\\
+16 & (6, 13) & 16 & 851 & 1.197 & 1.197 & 0\\
+17 & (15, 3) & 17 & 890 & 1.158 & 1.158 & 0\\
+18 & (3, 2) & 18 & 845 & 1.203 & 1.203 & 0\\
+19 & (16, 5) & 19 & 899 & 1.149 & 1.149 & 0\\
+20 & (0, 16) & 20 & 928 & 1.120 & 1.120 & 0\\
+\bottomrule\end{longtable}
+\begin{longtable}{rrrrrr}
+\caption{Peluang teoretis dan rasio empiris, $N=42$}\\\toprule
+$m$ & $P_{\text{kong}}$ & $P_{\text{val}}$ & $E[\text{Tepat}]$ & Rasio total & Rasio valid\\\midrule\endfirsthead
+\toprule $m$ & $P_{\text{kong}}$ & $P_{\text{val}}$ & $E[\text{Tepat}]$ & Rasio total & Rasio valid\\\midrule\endhead
+1 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5767 & 1{,}0000\\
+2 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5444 & 1{,}0000\\
+3 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5518 & 1{,}0000\\
+4 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5703 & 1{,}0000\\
+5 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5986 & 1{,}0000\\
+6 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5752 & 1{,}0000\\
+7 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5591 & 1{,}0000\\
+8 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5752 & 1{,}0000\\
+9 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5635 & 1{,}0000\\
+10 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5713 & 1{,}0000\\
+11 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5874 & 1{,}0000\\
+12 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5532 & 1{,}0000\\
+13 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5679 & 1{,}0000\\
+14 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5664 & 1{,}0000\\
+15 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5669 & 1{,}0000\\
+16 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5845 & 1{,}0000\\
+17 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5654 & 1{,}0000\\
+18 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5874 & 1{,}0000\\
+19 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5610 & 1{,}0000\\
+20 & 1{,}0000 & 0{,}5714 & 1.170{,}3 & 0{,}5469 & 1{,}0000\\
+\bottomrule\end{longtable}
+$P_{\text{kong}}$ adalah peluang hasil ukur memenuhi \eqref{eq:ideal}, $P_{\text{val}}$ peluang hasil ukur memiliki $\gcd(y_k,21)=1$, rasio total adalah Tepat/2.048, dan rasio valid adalah Tepat/Valid.
+
+\subsection*{Penjelasan Hasil Ideal}
+Untuk semua $m$, $P_{\text{val}}=4/7$ karena syarat keterbalikan hanya bergantung pada $y_k$, bukan pada kunci. Jumlah sampel tepat yang diharapkan adalah $2048\times4/7\approx1.170{,}3$ dengan simpangan baku binomial sekitar 22,4. Simpangan terbesar terjadi pada $m=5$, sebesar 2{,}5 simpangan baku, yang masih dapat muncul dari fluktuasi acak di antara 20 percobaan. Rasio valid bernilai 1 karena setiap sampel valid pasti menghasilkan kunci yang benar pada kasus ideal.
+\section{Hasil Sirkuit Qubit ($N=512$)}
+\begin{longtable}{rrrrrrrr}
+\caption{Hasil sirkuit 23 qubit pada AerSimulator (2.048 \emph{shots})}\\\toprule
+$m$ & $m'$ & Gagal invers & Tepat & Meleset & $P_{\text{val}}$ & $P_{\text{tepat}}$ & Rasio total\\\midrule\endfirsthead
+\toprule $m$ & $m'$ & Gagal invers & Tepat & Meleset & $P_{\text{val}}$ & $P_{\text{tepat}}$ & Rasio total\\\midrule\endhead
+1 & 1 & 871 & 1.157 & 20 & 0{,}5720 & 0{,}5627 & 0{,}5649\\
+2 & 2 & 875 & 1.151 & 22 & 0{,}5720 & 0{,}5627 & 0{,}5620\\
+3 & 3 & 881 & 1.140 & 27 & 0{,}5720 & 0{,}5616 & 0{,}5566\\
+4 & 4 & 874 & 1.151 & 23 & 0{,}5720 & 0{,}5627 & 0{,}5620\\
+5 & 5 & 877 & 1.156 & 15 & 0{,}5720 & 0{,}5627 & 0{,}5645\\
+6 & 6 & 881 & 1.144 & 23 & 0{,}5720 & 0{,}5616 & 0{,}5586\\
+7 & 7 & 914 & 1.109 & 25 & 0{,}5720 & 0{,}5603 & 0{,}5415\\
+8 & 8 & 881 & 1.150 & 17 & 0{,}5720 & 0{,}5627 & 0{,}5615\\
+9 & 9 & 885 & 1.141 & 22 & 0{,}5720 & 0{,}5616 & 0{,}5571\\
+10 & 10 & 878 & 1.162 & 8 & 0{,}5720 & 0{,}5627 & 0{,}5674\\
+11 & 11 & 872 & 1.156 & 20 & 0{,}5720 & 0{,}5627 & 0{,}5645\\
+12 & 12 & 877 & 1.148 & 23 & 0{,}5720 & 0{,}5616 & 0{,}5605\\
+13 & 13 & 876 & 1.160 & 12 & 0{,}5720 & 0{,}5627 & 0{,}5664\\
+14 & 14 & 892 & 1.128 & 28 & 0{,}5720 & 0{,}5603 & 0{,}5508\\
+15 & 15 & 908 & 1.118 & 22 & 0{,}5720 & 0{,}5616 & 0{,}5459\\
+16 & 16 & 875 & 1.155 & 18 & 0{,}5720 & 0{,}5627 & 0{,}5640\\
+17 & 17 & 879 & 1.156 & 13 & 0{,}5720 & 0{,}5627 & 0{,}5645\\
+18 & 18 & 885 & 1.141 & 22 & 0{,}5720 & 0{,}5616 & 0{,}5571\\
+19 & 19 & 878 & 1.153 & 17 & 0{,}5720 & 0{,}5627 & 0{,}5630\\
+20 & 20 & 882 & 1.147 & 19 & 0{,}5720 & 0{,}5627 & 0{,}5601\\
+\bottomrule\end{longtable}
+Di sini $m'$ adalah kandidat tersering yang lolos verifikasi $[m']P=Q$. $P_{\text{val}}$ dan $P_{\text{tepat}}$ adalah peluang teoretis per \emph{shot} untuk memperoleh sampel valid dan kunci yang benar.
+\begin{figure}[h]\centering\includegraphics[width=\textwidth]{figs/fig_dist.pdf}\caption{Distribusi eksak sirkuit untuk $m=5$: terlihat 21 kelompok puncak}\end{figure}
+
+\subsection*{Cara Membaca Tabel dan Gambar}
+Sebagai contoh, untuk $m=5$ diperoleh 877 sampel gagal invers, 1156 sampel tepat, dan 15 sampel meleset, berjumlah 2.048. Jumlah tepat yang diharapkan adalah $2048\times P_{\text{tepat}}\approx1152$. Di antara seluruh kunci, simpangan terbesar dari nilai harapan ada pada $m=7$, yaitu 1{,}7 simpangan baku.
+
+Gambar distribusi menunjukkan 21 kelompok puncak pada $y_k$ dengan jarak sekitar $512/21\approx24{,}4$. Puncak di $j=0$ berada tepat di bilangan bulat sehingga tajam dan tinggi. Puncak lainnya jatuh di antara dua bilangan bulat, sehingga peluangnya terbagi ke beberapa nilai tetangga. Inilah kebocoran spektral. Pada panel kanan, titik-titik puncak mengikuti pola garis modular $y_l\approx5y_k \pmod{512}$, yang mencerminkan kunci $m=5$.
+\section{Metrik Sirkuit}
+\begin{longtable}{rrrrrr}
+\caption{Metrik sirkuit setelah transpilasi}\\\toprule
+$m$ & $M$ & MCX (termasuk CNOT, Toffoli) & CNOT & $G$ & $FD$\\\midrule\endfirsthead
+\toprule $m$ & $M$ & MCX & CNOT & $G$ & $FD$\\\midrule\endhead
+1 & 23 & 1.186 & 19.578 & 55.046 & 46.521\\
+2 & 23 & 1.195 & 19.726 & 55.468 & 46.901\\
+3 & 23 & 1.217 & 20.028 & 56.578 & 47.656\\
+4 & 23 & 1.189 & 19.612 & 55.136 & 46.555\\
+5 & 23 & 1.165 & 19.229 & 54.103 & 45.690\\
+6 & 23 & 1.217 & 20.028 & 56.573 & 47.655\\
+7 & 23 & 1.247 & 20.760 & 58.738 & 49.876\\
+8 & 23 & 1.173 & 19.362 & 54.429 & 45.968\\
+9 & 23 & 1.157 & 19.458 & 54.571 & 46.322\\
+10 & 23 & 1.151 & 18.860 & 53.033 & 44.733\\
+11 & 23 & 1.170 & 19.328 & 54.345 & 45.940\\
+12 & 23 & 1.217 & 20.028 & 56.573 & 47.670\\
+13 & 23 & 1.169 & 19.321 & 54.300 & 45.917\\
+14 & 23 & 1.244 & 20.721 & 58.612 & 49.804\\
+15 & 23 & 1.157 & 19.458 & 54.565 & 46.317\\
+16 & 23 & 1.164 & 19.214 & 54.019 & 45.614\\
+17 & 23 & 1.172 & 19.357 & 54.390 & 45.984\\
+18 & 23 & 1.157 & 19.458 & 54.565 & 46.318\\
+19 & 23 & 1.158 & 18.988 & 53.325 & 45.029\\
+20 & 23 & 1.154 & 18.896 & 53.123 & 44.797\\
+\bottomrule\end{longtable}
+
+\subsection*{Komposisi Sirkuit}
+\begin{table}[h]\centering\caption{Gerbang oracle untuk $m=5$ menurut jumlah qubit kontrol}
+\begin{tabular}{cc}\toprule Jumlah kontrol & Banyak gerbang\\\midrule
+1 & 35\\
+2 & 187\\
+3 & 384\\
+4 & 389\\
+5 & 170\\
+\bottomrule\end{tabular}\end{table}
+Satu kontrol berarti CNOT, dua berarti Toffoli, dan selebihnya MCX. Gerbang dengan banyak kontrol tidak tersedia langsung pada basis perangkat keras sehingga harus diurai menjadi banyak CNOT dan rotasi satu qubit. Itulah sebabnya sekitar seribu gerbang tingkat tinggi berubah menjadi puluhan ribu gerbang dasar. Di luar oracle, sirkuit hanya memerlukan 36 Hadamard (18 untuk superposisi dan 18 di dalam QFT), 72 $CP$, dan 8 SWAP. Jadi oracle mendominasi biaya, bukan QFT. Variasi $G$ antarkunci muncul karena titik $Q$ yang berbeda menghasilkan permutasi yang berbeda.
+\section{Pembahasan}
+\subsection*{Perbandingan Ideal dan Sirkuit}
+Kedua pendekatan memberi peluang sampel valid yang hampir sama, sekitar 0,57. Bedanya terletak pada ketepatan sampel valid: pada $N=42$ seluruhnya benar, sedangkan pada $N=512$ sebagian kecil salah akibat pembulatan dari ekor puncak. Kelebihan $N=512$ adalah dapat dibangun dari qubit, sedangkan $N=42$ memerlukan pengetahuan bahwa ukuran register dipilih sebagai kelipatan orde.
+
+Dengan peluang keberhasilan per \emph{shot} sekitar 0,56, peluang gagal dalam 10 \emph{shots} independen adalah kira-kira $0{,}44^{10}\approx3\times10^{-4}$. Karena setiap kandidat dapat diverifikasi secara murah, 2.048 \emph{shots} sebenarnya jauh lebih banyak daripada yang dibutuhkan; jumlah itu dipakai agar statistik distribusinya stabil.
+
+\subsection*{Catatan Hasil}
+\begin{itemize}
+\item Kunci privat berhasil dipulihkan untuk seluruh $m\in\{1,\dots,20\}$, baik pada referensi ideal maupun pada sirkuit.
+\item Pada referensi ideal tidak ada sampel meleset karena 21 membagi 42. Hasil ini adalah kasus ideal dan tidak boleh dibaca sebagai kinerja sirkuit.
+\item Pada sirkuit, 21 tidak membagi 512, sehingga terjadi kebocoran spektral. Akibatnya muncul sampel meleset sebanyak 8--28 dari 2.048 \emph{shots}. Peluang teoretis memperoleh kunci benar berada pada rentang 0{,}5603--0{,}5627, sedikit di bawah peluang sampel valid 0{,}5720.
+\item Peluang eksak dari simulator cocok dengan perhitungan analitik (selisih maksimum $3{,}5\times10^{-17}$), yang menguatkan kebenaran oracle dan QFT.
+\item Sirkuit memakai 23 qubit, $G$ pada rentang 53.033--58.738, dan $FD$ pada rentang 44.733--49.876. Besarnya angka ini terutama berasal dari dekomposisi MCX tanpa qubit bantu. Metrik bergantung pada versi Qiskit (hasil ini memakai Qiskit 2.6.3 dan Aer 0.18.4).
+\item Metrik tersebut tidak dapat dibandingkan langsung dengan Kim dkk.\ \cite{kim}, yang memakai oracle aritmetika reversibel, QFT semiklasik, dan kurva standar berukuran besar.
+\item Sampel dengan $\gcd(a,21)>1$ sebenarnya masih memuat informasi parsial (dari $am\equiv b \pmod{21}$) yang dapat diuji kandidat demi kandidat; proyek ini tidak memakainya.
+\item Simulasi tidak memodelkan derau, sehingga tidak menggambarkan kinerja perangkat keras nyata.
+\end{itemize}
+
+\chapter{PENUTUP}
+\section{Kesimpulan}
+\begin{enumerate}
+\item QFT yang disusun dari $H$, $CP$, dan SWAP sesuai dengan definisi matematisnya untuk $n=1$ sampai $9$.
+\item Operasi grup $E(\GF(17))$ menghasilkan 21 titik, dan $P=(0,1)$ berorde 21, sehingga dapat dibentuk 20 pasangan kunci uji.
+\item Sirkuit Shor-ECDLP 23 qubit memulihkan seluruh 20 kunci. Peluang keberhasilan per \emph{shot} sekitar $0{,}562$, mendekati nilai ideal $4/7\approx0{,}5714$ pada $N=42$.
+\end{enumerate}
+Ketiga kesimpulan tersebut berturut-turut menjawab ketiga rumusan masalah. Keberhasilan ini berlaku untuk kurva mainan dan simulator ideal, sehingga tidak berarti bahwa kurva standar industri dapat dipecahkan dengan perangkat yang tersedia saat ini.
+
+\section{Saran}
+Pengembangan berikutnya dapat mengganti oracle berbasis tabel dengan aritmetika modular reversibel, memakai qubit bantu untuk menurunkan kedalaman MCX, menerapkan QFT semiklasik untuk menghemat qubit, serta menambahkan model derau.
+
+\begin{thebibliography}{9}
+\bibitem{kim} H. Kim, K. Jang, S. Wang, V. Srivastava, A. Baksi, G. Song, H. Seo, dan A. Chattopadhyay, ``New Quantum Circuits for ECDLP: Breaking Prime Elliptic Curve Cryptography,'' \emph{Cryptology ePrint Archive}, Paper 2026/106, 2026. \url{https://eprint.iacr.org/2026/106}
+\bibitem{shor} P. W. Shor, ``Algorithms for quantum computation: discrete logarithms and factoring,'' dalam \emph{Proc. 35th Annual Symposium on Foundations of Computer Science}, 1994, hlm. 124--134.
+\bibitem{roetteler} M. Roetteler, M. Naehrig, K. M. Svore, dan K. Lauter, ``Quantum resource estimates for computing elliptic curve discrete logarithms,'' dalam \emph{ASIACRYPT 2017}, Springer, 2017.
+\bibitem{mmd} D. M. Miller, D. Maslov, dan G. W. Dueck, ``A transformation based algorithm for reversible logic synthesis,'' dalam \emph{Proc. 40th Design Automation Conference}, 2003, hlm. 318--323.
+\end{thebibliography}
+
+\appendix
+\renewcommand{\thechapter}{\Alph{chapter}}
+\chapter{KODE SUMBER}\label{lamp}
+Berkas \texttt{ecdlp\_shor.py}. Jalankan dengan \texttt{pip install qiskit qiskit-aer} lalu \texttt{python ecdlp\_shor.py}.
+\singlespacing
+\lstinputlisting{ecdlp_shor.py}
+\end{document}

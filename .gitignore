@@ -4,5 +4,8 @@
 *.aux
 *.toc
 *.pdf
+*.out
+*.blg
+*.bbl
 .ipynb_checkpoints
 .venv
